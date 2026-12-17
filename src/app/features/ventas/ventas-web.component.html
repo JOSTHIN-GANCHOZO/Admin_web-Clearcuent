@@ -1,0 +1,210 @@
+@if (cargando()) {
+  <app-carga-pantalla
+    titulo="Cargando ventas"
+    detalle="Consultando historial, cuotas y abonos..."
+  />
+} @else {
+  <section class="page">
+    <header class="hero-card">
+      <div class="hero-top">
+        <div>
+          <span class="hero-eyebrow">Historial comercial</span>
+          <h1>Ventas y Créditos</h1>
+          <p class="hero-subtitle">
+            Revisa ventas al contado y a crédito, estado de cuotas y comprobantes sincronizados.
+          </p>
+        </div>
+        <button type="button" class="cc-btn cc-btn-hero-ghost" (click)="cargar()">
+          Actualizar
+        </button>
+      </div>
+
+      <div class="hero-kpis">
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Ventas vigentes</span>
+          <strong class="hero-kpi-value">{{ resumen().cantidad }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Total vendido</span>
+          <strong class="hero-kpi-value">{{ dinero(resumen().totalVendido) }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Saldo por cobrar</span>
+          <strong class="hero-kpi-value">{{ dinero(resumen().porCobrar) }}</strong>
+        </div>
+      </div>
+    </header>
+
+    @if (error(); as mensajeError) {
+      <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
+    }
+
+    <div class="cc-card toolbar">
+      <input
+        type="search"
+        class="cc-input search-input"
+        placeholder="Buscar por cliente o código de comprobante..."
+        aria-label="Buscar ventas"
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+      />
+      <div class="segmentado" role="tablist" aria-label="Filtrar ventas">
+        @for (
+          op of [
+            { id: 'todas', label: 'Todas' },
+            { id: 'pendiente', label: 'Pendientes' },
+            { id: 'abonada', label: 'Abonadas' },
+            { id: 'vencida', label: 'Vencidas' },
+            { id: 'pagada', label: 'Pagadas' }
+          ];
+          track op.id
+        ) {
+          <button
+            type="button"
+            class="seg-btn"
+            [class.seg-activo]="filtroEstado() === op.id"
+            (click)="filtroEstado.set(op.id)"
+          >
+            {{ op.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="cc-card table-card">
+      @if (ventasFiltradas().length === 0) {
+        <div class="empty-state">No hay ventas que coincidan con el filtro seleccionado.</div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Cliente</th>
+                <th>Modalidad</th>
+                <th>Total</th>
+                <th>Saldo</th>
+                <th>Estado</th>
+                <th class="col-right">Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of ventasFiltradas(); track v.id) {
+                <tr>
+                  <td>{{ v.fecha }}</td>
+                  <td>
+                    <div class="cell-strong">{{ v.clienteNombre }}</div>
+                    @if (v.codigoComprobante) {
+                      <div class="cell-sub">{{ v.codigoComprobante }}</div>
+                    }
+                  </td>
+                  <td>{{ v.modalidad === 'credito' ? 'Crédito' : 'Contado' }}</td>
+                  <td class="cell-strong">{{ dinero(v.total) }}</td>
+                  <td class="cell-strong">{{ dinero(v.saldo) }}</td>
+                  <td>
+                    <span
+                      class="cc-badge"
+                      [class.cc-badge-success]="v.estado === 'pagada'"
+                      [class.badge-danger]="v.estado === 'vencida' || v.estado === 'anulada'"
+                      [class.cc-badge-muted]="
+                        v.estado === 'pendiente' || v.estado === 'abonada'
+                      "
+                    >
+                      {{ v.estado }}
+                    </span>
+                  </td>
+                  <td class="col-right">
+                    <button
+                      type="button"
+                      class="cc-btn cc-btn-secondary cc-btn-sm"
+                      [disabled]="cargandoDetalle()"
+                      (click)="verDetalle(v)"
+                    >
+                      Ver detalle
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (detalle(); as d) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card modal-wide" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <h2>{{ d.clienteNombre }}</h2>
+          <span class="cell-sub">
+            {{ d.fecha }} · {{ d.modalidad === 'credito' ? 'Crédito' : 'Contado' }}
+            @if (d.codigoComprobante) {
+              · {{ d.codigoComprobante }}
+            }
+          </span>
+        </div>
+        <span class="cc-badge cc-badge-success">{{ d.estado }}</span>
+      </div>
+
+      <div class="detail-totals">
+        <div><span>Total</span><strong>{{ dinero(d.total) }}</strong></div>
+        <div><span>Pagado</span><strong>{{ dinero(d.pagado) }}</strong></div>
+        <div><span>Saldo</span><strong>{{ dinero(d.saldo) }}</strong></div>
+      </div>
+
+      <div>
+        <h3 class="section-title">Ítems</h3>
+        <ul class="detail-list">
+          @for (item of d.items; track item.id) {
+            <li>
+              <span>{{ item.cantidad }}x {{ item.concepto }}</span>
+              <strong>{{ dinero(item.cantidad * item.precioUnitario) }}</strong>
+            </li>
+          }
+        </ul>
+      </div>
+
+      @if (d.cuotas.length > 0) {
+        <div>
+          <h3 class="section-title">Cuotas</h3>
+          <ul class="detail-list">
+            @for (c of d.cuotas; track c.id) {
+              <li>
+                <span>Cuota #{{ c.numero }} · Vence {{ c.fechaVencimiento }} ({{ c.estado }})</span>
+                <strong>{{ dinero(c.montoPagado) }} / {{ dinero(c.monto) }}</strong>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (d.abonos.length > 0) {
+        <div>
+          <h3 class="section-title">Pagos y Abonos</h3>
+          <ul class="detail-list">
+            @for (a of d.abonos; track a.id) {
+              <li>
+                <span>
+                  {{ a.fecha }} · {{ a.tipo }} ({{ a.metodoPago }})
+                  @if (a.estado === 'anulado') {
+                    · ANULADO
+                  }
+                </span>
+                <strong>{{ dinero(a.monto) }}</strong>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="modal-actions">
+        <button type="button" class="cc-btn cc-btn-primary" (click)="cerrarDetalle()">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+}

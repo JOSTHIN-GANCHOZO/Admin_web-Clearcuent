@@ -1,1 +1,234 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --cc-bg: #f6f8f3;
+  --cc-bg-alt: #fbfaf5;
+  --cc-halo-a: rgba(221, 245, 231, 0.72);
+  --cc-halo-b: rgba(228, 246, 234, 0.58);
+  --cc-surface: #ffffff;
+  --cc-surface-elevated: rgba(255, 255, 255, 0.94);
+  --cc-surface-alt: #f3f7f4;
+  --cc-surface-mint: #e9f8ef;
+  --cc-border: #dde5df;
+  --cc-border-soft: #e6eae6;
+  --cc-text: #111713;
+  --cc-text-muted: #505a55;
+  --cc-text-soft: #7f8c85;
+  --cc-primary: #087a54;
+  --cc-primary-hover: #07563d;
+  --cc-emerald: #13a66f;
+  --cc-mint: #29c989;
+  --cc-primary-soft: #ddf7ea;
+  --cc-hero-gradient: linear-gradient(135deg, #07563d 0%, #087a54 54%, #11a56f 100%);
+  --cc-danger: #d64545;
+  --cc-danger-soft: #fbe9e9;
+  --cc-warning: #c88a17;
+  --cc-warning-soft: #fff0c9;
+  --cc-radius: 22px;
+  --cc-radius-md: 16px;
+  --cc-radius-sm: 12px;
+  --cc-shadow: 0 2px 6px rgba(16, 41, 30, 0.04), 0 12px 28px rgba(16, 41, 30, 0.06);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  background-color: var(--cc-bg);
+  background-image:
+    radial-gradient(circle at 12% 8%, var(--cc-halo-a) 0%, transparent 42%),
+    radial-gradient(circle at 88% 16%, var(--cc-halo-b) 0%, transparent 38%);
+  background-attachment: fixed;
+  color: var(--cc-text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.cc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.12s ease,
+    opacity 0.15s ease;
+}
+
+.cc-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.cc-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cc-btn-primary {
+  background: var(--cc-primary);
+  color: #f5fff9;
+  box-shadow: 0 4px 12px rgba(8, 122, 84, 0.22);
+}
+
+.cc-btn-primary:hover:not(:disabled) {
+  background: var(--cc-primary-hover);
+}
+
+.cc-btn-hero {
+  background: #ffffff;
+  color: var(--cc-primary-hover);
+  box-shadow: 0 4px 14px rgba(7, 86, 61, 0.22);
+}
+
+.cc-btn-hero:hover:not(:disabled) {
+  background: var(--cc-primary-soft);
+}
+
+.cc-btn-hero-ghost {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #f5fff9;
+}
+
+.cc-btn-hero-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.cc-btn-secondary {
+  background: var(--cc-surface);
+  border-color: var(--cc-border);
+  color: var(--cc-text);
+}
+
+.cc-btn-secondary:hover:not(:disabled) {
+  background: var(--cc-surface-alt);
+}
+
+.cc-btn-danger {
+  background: var(--cc-danger-soft);
+  color: var(--cc-danger);
+}
+
+.cc-btn-danger:hover:not(:disabled) {
+  background: #f8d4d4;
+}
+
+.cc-btn-sm {
+  padding: 0.42rem 0.85rem;
+  font-size: 0.8rem;
+}
+
+.cc-card {
+  background: var(--cc-surface-elevated);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius);
+  box-shadow: var(--cc-shadow);
+}
+
+.cc-input {
+  width: 100%;
+  padding: 0.7rem 0.95rem;
+  border: 1.5px solid var(--cc-border);
+  border-radius: var(--cc-radius-sm);
+  background: var(--cc-bg);
+  color: var(--cc-text);
+  font-size: 0.94rem;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.cc-input:focus {
+  outline: none;
+  background: var(--cc-surface);
+  border-color: var(--cc-primary);
+  box-shadow: 0 0 0 3px rgba(8, 122, 84, 0.14);
+}
+
+.cc-input-error {
+  border-color: var(--cc-danger);
+  background: #fffafa;
+}
+
+.cc-input-error:focus {
+  border-color: var(--cc-danger);
+  box-shadow: 0 0 0 3px rgba(214, 69, 69, 0.14);
+}
+
+.cc-field-error {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cc-danger);
+}
+
+.cc-field-hint {
+  font-size: 0.76rem;
+  color: var(--cc-text-muted);
+}
+
+.cc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.cc-badge-success {
+  background: var(--cc-primary-soft);
+  color: var(--cc-primary-hover);
+}
+
+.cc-badge-muted {
+  background: var(--cc-surface-alt);
+  color: var(--cc-text-muted);
+  border: 1px solid var(--cc-border);
+}
+
+.cc-alert-error {
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-danger-soft);
+  border: 1px solid rgba(214, 69, 69, 0.24);
+  color: var(--cc-danger);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.cc-alert-info {
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-primary-soft);
+  border: 1px solid rgba(8, 122, 84, 0.22);
+  color: var(--cc-primary-hover);
+  font-size: 0.88rem;
+  font-weight: 600;
+}

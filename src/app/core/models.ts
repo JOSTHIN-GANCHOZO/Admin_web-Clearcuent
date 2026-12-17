@@ -1,0 +1,189 @@
+export type RolUsuario = 'MERCHANT' | 'ADMIN';
+
+export interface UsuarioWeb {
+  id: string;
+  rol: RolUsuario;
+  nombre: string;
+  negocio: string;
+}
+
+export interface SesionWeb {
+  usuario: UsuarioWeb;
+  expiraEn: string;
+  tokenCsrf: string;
+}
+
+export interface ProductoCatalogo {
+  id: string;
+  nombre: string;
+  precio: number;
+  categoria: string | null;
+  activo: boolean;
+  imagen_url: string | null;
+  actualizado_en: string;
+}
+
+export interface ProductoCrearPayload {
+  nombre: string;
+  precio: number;
+  categoria?: string | null;
+}
+
+export interface ProductoEditarPayload {
+  nombre?: string;
+  precio?: number;
+  categoria?: string | null;
+  activo?: boolean;
+}
+
+export interface ResultadoImportacionProductos {
+  productos: ProductoCatalogo[];
+  total_importados: number;
+}
+
+export interface CuotaProximaResumen {
+  id: string;
+  ventaId: string;
+  clienteNombre: string;
+  numero: number;
+  fechaVencimiento: string;
+  saldo: number;
+  estado: string;
+}
+
+export interface ResumenComercioWeb {
+  totalVentasMes: number;
+  totalEgresosMes: number;
+  balanceMes: number;
+  saldoPorCobrar: number;
+  creditosActivos: number;
+  totalClientes: number;
+  hoy: string;
+  proximasCuotas: CuotaProximaResumen[];
+}
+
+export interface ClienteComercioWeb {
+  id: string;
+  nombre: string;
+  telefono: string;
+  direccion: string | null;
+  notas: string | null;
+  recordatoriosActivos: boolean;
+  saldoPendiente: number;
+  creditosActivos: number;
+  actualizadoEn: string;
+}
+
+export interface VentaComercioWeb {
+  id: string;
+  clienteId: string | null;
+  clienteNombre: string;
+  modalidad: 'contado' | 'credito';
+  total: number;
+  pagado: number;
+  saldo: number;
+  fecha: string;
+  estado: 'pagada' | 'abonada' | 'pendiente' | 'vencida' | 'anulada';
+  codigoComprobante: string | null;
+}
+
+export interface DetalleVentaComercioWeb {
+  id: string;
+  clienteNombre: string;
+  clienteTelefono: string | null;
+  modalidad: 'contado' | 'credito';
+  total: number;
+  pagado: number;
+  saldo: number;
+  fecha: string;
+  estado: string;
+  numeroCuotas: number | null;
+  frecuencia: string | null;
+  codigoComprobante: string | null;
+  items: { id: string; concepto: string; cantidad: number; precioUnitario: number }[];
+  cuotas: {
+    id: string;
+    numero: number;
+    fechaVencimiento: string;
+    monto: number;
+    montoPagado: number;
+    estado: string;
+  }[];
+  abonos: {
+    id: string;
+    monto: number;
+    fecha: string;
+    metodoPago: string;
+    referencia: string | null;
+    tipo: string;
+    estado: string;
+    codigoComprobante: string | null;
+  }[];
+}
+
+export interface EgresoComercioWeb {
+  id: string;
+  tipo: 'gasto' | 'inversion';
+  concepto: string;
+  monto: number;
+  fecha: string;
+  estado: 'vigente' | 'anulado';
+  motivoAnulacion: string | null;
+  actualizadoEn: string;
+}
+
+export interface CuentaCobroWeb {
+  id: string;
+  posicion: number;
+  banco: string;
+  tipo_cuenta: string;
+  numero_cuenta: string;
+  titular: string;
+}
+
+export interface ConfigRecordatoriosWeb {
+  dias_antes: number;
+  aviso_dia_vencimiento: boolean;
+  frecuencia_mora: number;
+  max_recordatorios: number;
+  hora_envio: string;
+  plantilla_mensaje: string;
+}
+
+export type PeriodoEstadisticasAdmin = 'diario' | 'semanal' | 'mensual';
+
+export interface ResumenAdmin {
+  totalComerciantes: number;
+  generadoEn: string;
+}
+
+export interface PuntoEstadisticaRegistro {
+  inicio: string;
+  fin: string;
+  total: number;
+}
+
+export interface EstadisticasRegistrosAdmin {
+  periodo: PeriodoEstadisticasAdmin;
+  zona: string;
+  desde: string;
+  hasta: string;
+  puntos: PuntoEstadisticaRegistro[];
+}
+
+export interface CuentaComercianteAdmin {
+  id: string;
+  nombre: string;
+  negocio: string;
+  fechaRegistro: string;
+}
+
+export interface ListaCuentasAdmin {
+  datos: CuentaComercianteAdmin[];
+  paginacion: {
+    pagina: number;
+    limite: number;
+    totalRegistros: number;
+    totalPaginas: number;
+  };
+}

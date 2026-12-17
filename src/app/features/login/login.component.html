@@ -1,0 +1,189 @@
+<div class="login-page">
+  @if (cargando()) {
+    <div class="login-loading">
+      <app-carga-pantalla
+        titulo="Iniciando sesión"
+        detalle="Verificando tus credenciales en ClearCuent..."
+      />
+    </div>
+  } @else {
+    <div class="cc-card login-shell">
+      <aside class="login-showcase" aria-hidden="true">
+        <div class="showcase-badge">
+          <img src="clearcuent-icon.svg" alt="" class="showcase-logo" />
+          <span>ClearCuent · Gestión Eficiente</span>
+        </div>
+
+        <div class="illustration-wrap">
+          <svg
+            viewBox="0 0 420 320"
+            class="animated-scene"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <!-- Halo de fondo -->
+            <circle cx="210" cy="160" r="126" fill="rgba(41, 201, 137, 0.14)" class="pulse-halo" />
+            <circle cx="210" cy="160" r="92" fill="rgba(255, 255, 255, 0.08)" />
+
+            <!-- Tarjeta principal de tablero -->
+            <g class="float-main">
+              <rect
+                x="72"
+                y="64"
+                width="276"
+                height="184"
+                rx="22"
+                fill="#FFFFFF"
+                fill-opacity="0.96"
+              />
+              <!-- Barra superior tarjeta -->
+              <rect x="94" y="86" width="96" height="12" rx="6" fill="#087A54" />
+              <rect x="94" y="106" width="60" height="8" rx="4" fill="#CBE8DA" />
+
+              <!-- Píldora de estado sincronizado -->
+              <rect x="248" y="84" width="78" height="24" rx="12" fill="#DDF7EA" />
+              <circle cx="262" cy="96" r="4" fill="#13A66F" class="pulse-dot" />
+              <rect x="272" y="92" width="42" height="8" rx="4" fill="#087A54" />
+
+              <!-- Barras de crecimiento animadas -->
+              <rect x="102" y="186" width="24" height="36" rx="7" fill="#CBE8DA" class="bar b1" />
+              <rect x="138" y="168" width="24" height="54" rx="7" fill="#29C989" class="bar b2" />
+              <rect x="174" y="152" width="24" height="70" rx="7" fill="#13A66F" class="bar b3" />
+              <rect x="210" y="134" width="24" height="88" rx="7" fill="#087A54" class="bar b4" />
+
+              <!-- Línea de tendencia -->
+              <path
+                d="M110 176 L150 156 L186 142 L222 122"
+                stroke="#07563D"
+                stroke-width="3.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="trend-line"
+              />
+              <circle cx="222" cy="122" r="6" fill="#29C989" stroke="#FFFFFF" stroke-width="2" />
+
+              <!-- Mini tarjetas de resumen a la derecha -->
+              <rect x="252" y="134" width="74" height="38" rx="10" fill="#F3F7F4" />
+              <rect x="262" y="144" width="34" height="6" rx="3" fill="#7F8C85" />
+              <rect x="262" y="156" width="52" height="8" rx="4" fill="#087A54" />
+
+              <rect x="252" y="182" width="74" height="38" rx="10" fill="#E9F8EF" />
+              <rect x="262" y="192" width="38" height="6" rx="3" fill="#087A54" />
+              <rect x="262" y="204" width="46" height="8" rx="4" fill="#13A66F" />
+            </g>
+
+            <!-- Tarjeta flotante izquierda: Cobro / Check -->
+            <g class="float-badge-left">
+              <rect x="34" y="122" width="68" height="68" rx="18" fill="#07563D" />
+              <rect
+                x="35"
+                y="123"
+                width="66"
+                height="66"
+                rx="17"
+                stroke="rgba(255,255,255,0.28)"
+                stroke-width="2"
+              />
+              <path
+                d="M55 156 L64 165 L82 147"
+                stroke="#29C989"
+                stroke-width="5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </g>
+
+            <!-- Tarjeta flotante derecha: Catálogo / Sync -->
+            <g class="float-badge-right">
+              <rect x="318" y="42" width="68" height="60" rx="16" fill="#11A56F" />
+              <rect
+                x="319"
+                y="43"
+                width="66"
+                height="58"
+                rx="15"
+                stroke="rgba(255,255,255,0.32)"
+                stroke-width="2"
+              />
+              <circle cx="352" cy="72" r="14" fill="rgba(255,255,255,0.22)" />
+              <path
+                d="M346 72 H358 M352 66 V78"
+                stroke="#FFFFFF"
+                stroke-width="3.2"
+                stroke-linecap="round"
+              />
+            </g>
+          </svg>
+        </div>
+
+        <div class="showcase-copy">
+          <h2>Tu negocio organizado en un solo lugar</h2>
+          <p>
+            Controla ventas, créditos, catálogo y egresos en tiempo real, sincronizado con tu app
+            móvil.
+          </p>
+        </div>
+      </aside>
+
+      <section class="login-panel">
+        <div class="cc-card login-form-card">
+          <div class="login-header">
+            <img src="clearcuent-icon.svg" alt="ClearCuent" class="login-logo-mobile" />
+            <h1>Bienvenido de nuevo</h1>
+            <p>Inicia sesión para entrar al portal web de ClearCuent</p>
+          </div>
+
+          @if (error(); as mensajeError) {
+            <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
+          }
+
+          <form class="login-form" (ngSubmit)="iniciarSesion()" novalidate>
+            <div class="field">
+              <label for="correo">Correo electrónico</label>
+              <input
+                id="correo"
+                name="correo"
+                type="email"
+                class="cc-input"
+                [class.cc-input-error]="errorCorreo() !== null"
+                autocomplete="email"
+                placeholder="tu@correo.com"
+                [ngModel]="correo()"
+                (ngModelChange)="correo.set($event)"
+                (blur)="correoTocado.set(true)"
+                required
+              />
+              @if (errorCorreo(); as errCorreo) {
+                <span class="cc-field-error">{{ errCorreo }}</span>
+              }
+            </div>
+
+            <div class="field">
+              <label for="contrasena">Contraseña</label>
+              <input
+                id="contrasena"
+                name="contrasena"
+                type="password"
+                class="cc-input"
+                [class.cc-input-error]="errorContrasena() !== null"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                [ngModel]="contrasena()"
+                (ngModelChange)="contrasena.set($event)"
+                (blur)="contrasenaTocada.set(true)"
+                required
+              />
+              @if (errorContrasena(); as errPass) {
+                <span class="cc-field-error">{{ errPass }}</span>
+              }
+            </div>
+
+            <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+              Iniciar sesión
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+  }
+</div>

@@ -1,0 +1,48 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { AuthService } from '../../core/auth.service';
+import { ComercioService } from '../../core/comercio.service';
+import { ResumenComercioWeb } from '../../core/models';
+import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
+
+@Component({
+  selector: 'app-panel-comercio',
+  standalone: true,
+  imports: [RouterLink, CargaPantallaComponent],
+  templateUrl: './panel-comercio.component.html',
+  styleUrl: './panel-comercio.component.css',
+})
+export class PanelComercioComponent implements OnInit {
+  private readonly comercioService = inject(ComercioService);
+  protected readonly authService = inject(AuthService);
+
+  readonly resumen = signal<ResumenComercioWeb | null>(null);
+  readonly cargando = signal(true);
+  readonly error = signal<string | null>(null);
+
+  async ngOnInit(): Promise<void> {
+    await this.cargar();
+  }
+
+  async cargar(): Promise<void> {
+    this.cargando.set(true);
+    this.error.set(null);
+    try {
+      this.resumen.set(await this.comercioService.obtenerResumen());
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        this.error.set(err.error?.error?.mensaje ?? 'No se pudo cargar el resumen del negocio.');
+      } else {
+        this.error.set('No se pudo conectar con el servidor.');
+      }
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  dinero(centavos: number): string {
+    return `$${(Number(centavos) / 100).toFixed(2)}`;
+  }
+}
