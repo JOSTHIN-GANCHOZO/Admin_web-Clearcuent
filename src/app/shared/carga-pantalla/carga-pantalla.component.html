@@ -1,0 +1,20 @@
+<div class="carga-card cc-card" role="status" aria-live="polite" aria-busy="true">
+  <div class="marca">
+    <img src="clearcuent-icon.svg" alt="ClearCuent" class="logo" />
+    <span class="acento"></span>
+  </div>
+
+  <div class="estado">
+    <div class="puntos" aria-hidden="true">
+      <span class="punto p1"></span>
+      <span class="punto p2"></span>
+      <span class="punto p3"></span>
+    </div>
+    <h2>{{ titulo }}</h2>
+    @if (detalle) {
+      <p>{{ detalle }}</p>
+    }
+  </div>
+
+  <span class="pie">ClearCuent Web · Emerald &amp; Mint</span>
+</div>

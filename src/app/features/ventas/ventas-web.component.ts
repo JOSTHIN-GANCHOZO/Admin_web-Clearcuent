@@ -1,0 +1,91 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { ComercioService } from '../../core/comercio.service';
+import { DetalleVentaComercioWeb, VentaComercioWeb } from '../../core/models';
+import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
+
+@Component({
+  selector: 'app-ventas-web',
+  standalone: true,
+  imports: [FormsModule, CargaPantallaComponent],
+  templateUrl: './ventas-web.component.html',
+  styleUrl: './ventas-web.component.css',
+})
+export class VentasWebComponent implements OnInit {
+  private readonly comercioService = inject(ComercioService);
+
+  readonly ventas = signal<VentaComercioWeb[]>([]);
+  readonly cargando = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly busqueda = signal('');
+  readonly filtroEstado = signal<string>('todas');
+
+  readonly detalle = signal<DetalleVentaComercioWeb | null>(null);
+  readonly cargandoDetalle = signal(false);
+
+  readonly ventasFiltradas = computed(() => {
+    const q = this.busqueda().trim().toLowerCase();
+    const estado = this.filtroEstado();
+    return this.ventas().filter((v) => {
+      if (estado !== 'todas' && v.estado !== estado) return false;
+      if (!q) return true;
+      return (
+        v.clienteNombre.toLowerCase().includes(q) ||
+        (v.codigoComprobante ?? '').toLowerCase().includes(q)
+      );
+    });
+  });
+
+  readonly resumen = computed(() => {
+    const vigentes = this.ventas().filter((v) => v.estado !== 'anulada');
+    return {
+      totalVendido: vigentes.reduce((acc, v) => acc + Number(v.total), 0),
+      porCobrar: vigentes.reduce((acc, v) => acc + Number(v.saldo), 0),
+      cantidad: vigentes.length,
+    };
+  });
+
+  async ngOnInit(): Promise<void> {
+    await this.cargar();
+  }
+
+  async cargar(): Promise<void> {
+    this.cargando.set(true);
+    this.error.set(null);
+    try {
+      this.ventas.set(await this.comercioService.listarVentas());
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        this.error.set(err.error?.error?.mensaje ?? 'No se pudieron cargar las ventas.');
+      } else {
+        this.error.set('No se pudo conectar con el servidor.');
+      }
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  async verDetalle(venta: VentaComercioWeb): Promise<void> {
+    this.cargandoDetalle.set(true);
+    this.error.set(null);
+    try {
+      this.detalle.set(await this.comercioService.obtenerDetalleVenta(venta.id));
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        this.error.set(err.error?.error?.mensaje ?? 'No se pudo cargar el detalle de la venta.');
+      }
+    } finally {
+      this.cargandoDetalle.set(false);
+    }
+  }
+
+  cerrarDetalle(): void {
+    this.detalle.set(null);
+  }
+
+  dinero(centavos: number): string {
+    return `$${(Number(centavos) / 100).toFixed(2)}`;
+  }
+}

@@ -1,0 +1,118 @@
+@if (cargando()) {
+  <app-carga-pantalla
+    titulo="Cargando tu resumen"
+    detalle="Calculando ventas, cuentas por cobrar y egresos..."
+  />
+} @else {
+  <section class="page">
+    <header class="hero-card">
+      <div class="hero-top">
+        <div>
+          <span class="hero-eyebrow">
+            {{ authService.sesion()?.usuario?.negocio || 'Tu negocio' }} · Resumen del mes
+          </span>
+          <h1>Panel Principal</h1>
+          <p class="hero-subtitle">
+            Vista general de tus ingresos, egresos y cartera por cobrar sincronizada con tu celular.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="cc-btn cc-btn-hero-ghost" (click)="cargar()">
+            Actualizar
+          </button>
+          <a routerLink="/catalogo" class="cc-btn cc-btn-hero">Ir al catálogo</a>
+        </div>
+      </div>
+
+      @if (resumen(); as r) {
+        <div class="hero-kpis">
+          <div class="hero-kpi">
+            <span class="hero-kpi-label">Ventas del mes</span>
+            <strong class="hero-kpi-value">{{ dinero(r.totalVentasMes) }}</strong>
+          </div>
+          <div class="hero-kpi">
+            <span class="hero-kpi-label">Por cobrar ({{ r.creditosActivos }} créd.)</span>
+            <strong class="hero-kpi-value">{{ dinero(r.saldoPorCobrar) }}</strong>
+          </div>
+          <div class="hero-kpi">
+            <span class="hero-kpi-label">Egresos del mes</span>
+            <strong class="hero-kpi-value">{{ dinero(r.totalEgresosMes) }}</strong>
+          </div>
+          <div class="hero-kpi">
+            <span class="hero-kpi-label">Balance del mes</span>
+            <strong class="hero-kpi-value">{{ dinero(r.balanceMes) }}</strong>
+          </div>
+        </div>
+      }
+    </header>
+
+    @if (error(); as mensajeError) {
+      <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
+    }
+
+    <div class="shortcuts-grid">
+      <a routerLink="/clientes" class="cc-card shortcut-card">
+        <span class="shortcut-title">Clientes</span>
+        <span class="shortcut-sub">
+          {{ resumen()?.totalClientes ?? 0 }} registrado(s) · saldos y contacto
+        </span>
+      </a>
+      <a routerLink="/ventas" class="cc-card shortcut-card">
+        <span class="shortcut-title">Ventas y Créditos</span>
+        <span class="shortcut-sub">Historial, cuotas y detalle de abonos</span>
+      </a>
+      <a routerLink="/egresos" class="cc-card shortcut-card">
+        <span class="shortcut-title">Gastos e Inversiones</span>
+        <span class="shortcut-sub">Registrar egresos y controlar flujo</span>
+      </a>
+      <a routerLink="/configuracion" class="cc-card shortcut-card">
+        <span class="shortcut-title">Cuentas y Recordatorios</span>
+        <span class="shortcut-sub">Bancos de cobro y plantilla WhatsApp</span>
+      </a>
+    </div>
+
+    <section class="cc-card table-card">
+      <div class="table-header">
+        <h2>Próximas cuotas y vencimientos</h2>
+        <a routerLink="/ventas" class="cc-btn cc-btn-secondary cc-btn-sm">Ver ventas</a>
+      </div>
+
+      @if (!resumen() || resumen()!.proximasCuotas.length === 0) {
+        <div class="empty-state">No tienes cuotas pendientes o vencidas en este momento.</div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Cuota</th>
+                <th>Vencimiento</th>
+                <th>Estado</th>
+                <th class="col-right">Saldo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (cuota of resumen()!.proximasCuotas; track cuota.id) {
+                <tr>
+                  <td class="cell-strong">{{ cuota.clienteNombre }}</td>
+                  <td>Cuota #{{ cuota.numero }}</td>
+                  <td>{{ cuota.fechaVencimiento }}</td>
+                  <td>
+                    <span
+                      class="cc-badge"
+                      [class.badge-danger]="cuota.estado === 'vencida'"
+                      [class.cc-badge-muted]="cuota.estado !== 'vencida'"
+                    >
+                      {{ cuota.estado === 'vencida' ? 'Vencida' : cuota.estado }}
+                    </span>
+                  </td>
+                  <td class="col-right cell-strong">{{ dinero(cuota.saldo) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+}

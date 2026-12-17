@@ -1,0 +1,162 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Panel de Plataforma</h1>
+      <p class="subtitle">
+        Métricas operativas y cuentas registradas en ClearCuent (solo lectura, zona America/Guayaquil).
+      </p>
+    </div>
+    <button type="button" class="cc-btn cc-btn-secondary" (click)="cargarTodo()">
+      Actualizar datos
+    </button>
+  </header>
+
+  @if (error(); as mensajeError) {
+    <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
+  }
+
+  @if (cargando()) {
+    <app-carga-pantalla
+      titulo="Cargando métricas de plataforma"
+      detalle="Consultando resumen y evolución de cuentas..."
+    />
+  } @else {
+    <div class="kpi-grid">
+      <article class="cc-card kpi-card">
+        <span class="kpi-label">Comerciantes registrados</span>
+        <strong class="kpi-value kpi-primary">{{ resumen()?.totalComerciantes ?? 0 }}</strong>
+        @if (resumen(); as r) {
+          <span class="kpi-hint">Corte: {{ formatearFechaEcuador(r.generadoEn) }}</span>
+        }
+      </article>
+      <article class="cc-card kpi-card">
+        <span class="kpi-label">Altas en el periodo seleccionado</span>
+        <strong class="kpi-value">{{ totalPeriodo() }}</strong>
+        @if (estadisticas(); as e) {
+          <span class="kpi-hint">Del {{ e.desde }} al {{ e.hasta }}</span>
+        }
+      </article>
+    </div>
+
+    <section class="cc-card chart-card">
+      <div class="chart-header">
+        <div>
+          <h2>Evolución de registros</h2>
+          <p class="subtitle">Comerciantes nuevos por ventana temporal</p>
+        </div>
+        <div class="period-tabs" role="tablist" aria-label="Periodo de estadísticas">
+          <button
+            type="button"
+            class="cc-btn cc-btn-sm"
+            [class.cc-btn-primary]="periodo() === 'diario'"
+            [class.cc-btn-secondary]="periodo() !== 'diario'"
+            (click)="cambiarPeriodo('diario')"
+          >
+            Diario (30d)
+          </button>
+          <button
+            type="button"
+            class="cc-btn cc-btn-sm"
+            [class.cc-btn-primary]="periodo() === 'semanal'"
+            [class.cc-btn-secondary]="periodo() !== 'semanal'"
+            (click)="cambiarPeriodo('semanal')"
+          >
+            Semanal (12s)
+          </button>
+          <button
+            type="button"
+            class="cc-btn cc-btn-sm"
+            [class.cc-btn-primary]="periodo() === 'mensual'"
+            [class.cc-btn-secondary]="periodo() !== 'mensual'"
+            (click)="cambiarPeriodo('mensual')"
+          >
+            Mensual (12m)
+          </button>
+        </div>
+      </div>
+
+      @if (cargandoSerie()) {
+        <div class="empty-state">Cargando serie...</div>
+      } @else if (estadisticas(); as stats) {
+        <div class="bars-grid">
+          @for (punto of stats.puntos; track punto.inicio) {
+            <div
+              class="bar-col"
+              [title]="punto.inicio + ' al ' + punto.fin + ': ' + punto.total + ' registro(s)'"
+            >
+              <span class="bar-count">{{ punto.total }}</span>
+              <div class="bar-track">
+                <div
+                  class="bar-fill"
+                  [class.bar-zero]="punto.total === 0"
+                  [style.height.%]="alturaBarraPct(punto.total)"
+                ></div>
+              </div>
+              <span class="bar-label">{{ etiquetaPunto(punto.inicio) }}</span>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="cc-card table-card">
+      <div class="table-header">
+        <h2>Cuentas de comerciantes</h2>
+        @if (cuentas(); as lista) {
+          <span class="subtitle">
+            Página {{ lista.paginacion.pagina }} de {{ lista.paginacion.totalPaginas || 1 }} ·
+            {{ lista.paginacion.totalRegistros }} cuenta(s)
+          </span>
+        }
+      </div>
+
+      @if (cargandoCuentas()) {
+        <div class="empty-state">Cargando cuentas...</div>
+      } @else if (!cuentas() || cuentas()!.datos.length === 0) {
+        <div class="empty-state">No hay comerciantes registrados todavía.</div>
+      } @else {
+        <div class="table-wrap">
+          <table class="accounts-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Negocio</th>
+                <th>Fecha de registro</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (cuenta of cuentas()!.datos; track cuenta.id) {
+                <tr>
+                  <td class="cell-name">{{ cuenta.nombre }}</td>
+                  <td>{{ cuenta.negocio }}</td>
+                  <td class="cell-muted">{{ formatearFechaEcuador(cuenta.fechaRegistro) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <button
+            type="button"
+            class="cc-btn cc-btn-secondary cc-btn-sm"
+            [disabled]="paginaActual() <= 1 || cargandoCuentas()"
+            (click)="irAPagina(paginaActual() - 1)"
+          >
+            Anterior
+          </button>
+          <button
+            type="button"
+            class="cc-btn cc-btn-secondary cc-btn-sm"
+            [disabled]="
+              paginaActual() >= (cuentas()?.paginacion?.totalPaginas ?? 1) || cargandoCuentas()
+            "
+            (click)="irAPagina(paginaActual() + 1)"
+          >
+            Siguiente
+          </button>
+        </div>
+      }
+    </section>
+  }
+</section>

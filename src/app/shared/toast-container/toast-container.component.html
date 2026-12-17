@@ -1,0 +1,26 @@
+<div class="toast-stack" aria-live="polite" aria-atomic="false">
+  @for (t of toastService.toasts(); track t.id) {
+    <div
+      class="toast-item"
+      [class.toast-exito]="t.tipo === 'exito'"
+      [class.toast-error]="t.tipo === 'error'"
+      role="status"
+    >
+      <div class="toast-icon" aria-hidden="true">
+        {{ t.tipo === 'exito' ? '✓' : '!' }}
+      </div>
+      <div class="toast-body">
+        <strong class="toast-title">{{ t.titulo }}</strong>
+        <p class="toast-msg">{{ t.mensaje }}</p>
+      </div>
+      <button
+        type="button"
+        class="toast-close"
+        aria-label="Cerrar notificación"
+        (click)="toastService.cerrar(t.id)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</div>

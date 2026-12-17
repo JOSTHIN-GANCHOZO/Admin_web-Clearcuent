@@ -1,0 +1,426 @@
+@if (cargando()) {
+  <app-carga-pantalla
+    titulo="Cargando tu catálogo"
+    detalle="Sincronizando productos, precios e imágenes..."
+  />
+} @else {
+  <section class="page">
+    <header class="hero-card">
+      <div class="hero-top">
+        <div>
+          <span class="hero-eyebrow">
+            {{ authService.sesion()?.usuario?.negocio || 'Tu negocio' }} · Catálogo Web
+          </span>
+          <h1>Productos y Servicios</h1>
+          <p class="hero-subtitle">
+            Administra precios, categorías e imágenes referenciales. Todo se sincroniza con tu app
+            móvil ClearCuent.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button
+            type="button"
+            class="cc-btn cc-btn-hero-ghost"
+            (click)="abrirModalImportar()"
+          >
+            Importar CSV
+          </button>
+          <button type="button" class="cc-btn cc-btn-hero" (click)="abrirNuevoProducto()">
+            + Nuevo producto
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-kpis">
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Total catálogo</span>
+          <strong class="hero-kpi-value">{{ resumen().total }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Activos</span>
+          <strong class="hero-kpi-value">{{ resumen().activos }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Con imagen R2</span>
+          <strong class="hero-kpi-value">{{ resumen().conImagen }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Inactivos</span>
+          <strong class="hero-kpi-value">{{ resumen().inactivos }}</strong>
+        </div>
+      </div>
+    </header>
+
+    @if (error(); as mensajeError) {
+      <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
+    }
+
+    <div class="cc-card toolbar">
+      <input
+        type="search"
+        class="cc-input search-input"
+        placeholder="Buscar por nombre o categoría..."
+        aria-label="Buscar productos"
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+      />
+      <div class="segmentado" role="tablist" aria-label="Filtrar por estado">
+        <button
+          type="button"
+          class="seg-btn"
+          [class.seg-activo]="filtroEstado() === 'todos'"
+          (click)="filtroEstado.set('todos')"
+        >
+          Todos ({{ resumen().total }})
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          [class.seg-activo]="filtroEstado() === 'activos'"
+          (click)="filtroEstado.set('activos')"
+        >
+          Activos ({{ resumen().activos }})
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          [class.seg-activo]="filtroEstado() === 'inactivos'"
+          (click)="filtroEstado.set('inactivos')"
+        >
+          Inactivos ({{ resumen().inactivos }})
+        </button>
+      </div>
+    </div>
+
+    <div class="cc-card table-card">
+      @if (productosFiltrados().length === 0) {
+        <div class="empty-state">
+          <p class="empty-title">
+            {{
+              productos().length === 0
+                ? 'Aún no tienes productos en tu catálogo'
+                : 'No hay productos que coincidan con tu búsqueda'
+            }}
+          </p>
+          <p class="empty-sub">
+            {{
+              productos().length === 0
+                ? 'Crea tu primer producto o importa una lista en CSV.'
+                : 'Prueba limpiando el filtro o cambiando de pestaña.'
+            }}
+          </p>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="catalog-table">
+            <thead>
+              <tr>
+                <th>Imagen</th>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Precio</th>
+                <th>Estado</th>
+                <th class="col-actions">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (producto of productosFiltrados(); track producto.id) {
+                <tr>
+                  <td>
+                    <div class="thumb-cell">
+                      @if (producto.imagen_url) {
+                        <img
+                          [src]="producto.imagen_url"
+                          [alt]="producto.nombre"
+                          class="thumb-img"
+                        />
+                      } @else {
+                        <div class="thumb-placeholder">Sin foto</div>
+                      }
+                      <label class="cc-btn cc-btn-secondary cc-btn-sm upload-label">
+                        {{ subiendoImagenId() === producto.id ? 'Subiendo...' : 'Foto' }}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          hidden
+                          [disabled]="subiendoImagenId() === producto.id"
+                          (change)="onSeleccionarImagen(producto, $event)"
+                        />
+                      </label>
+                      @if (producto.imagen_url) {
+                        <button
+                          type="button"
+                          class="cc-btn cc-btn-secondary cc-btn-sm"
+                          [disabled]="subiendoImagenId() === producto.id"
+                          (click)="quitarImagen(producto)"
+                        >
+                          Quitar
+                        </button>
+                      }
+                    </div>
+                  </td>
+                  <td class="cell-name">{{ producto.nombre }}</td>
+                  <td class="cell-muted">{{ producto.categoria || '—' }}</td>
+                  <td class="cell-price">{{ formatearPrecio(producto.precio) }}</td>
+                  <td>
+                    <span
+                      class="cc-badge"
+                      [class.cc-badge-success]="producto.activo"
+                      [class.cc-badge-muted]="!producto.activo"
+                    >
+                      {{ producto.activo ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td class="col-actions">
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="cc-btn cc-btn-secondary cc-btn-sm"
+                        (click)="abrirEditarProducto(producto)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="cc-btn cc-btn-secondary cc-btn-sm"
+                        (click)="alternarActivo(producto)"
+                      >
+                        {{ producto.activo ? 'Desactivar' : 'Activar' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="cc-btn cc-btn-danger cc-btn-sm"
+                        (click)="solicitarEliminar(producto)"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (modalProductoAbierto()) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2>{{ productoEditando() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+        <span class="cc-field-hint">Los precios se guardan con precisión exacta en centavos</span>
+      </div>
+
+      @if (formError(); as errForm) {
+        <div class="cc-alert-error" role="alert">{{ errForm }}</div>
+      }
+
+      <form class="modal-form" (ngSubmit)="guardarProducto()" novalidate>
+        <div class="field">
+          <div class="field-top">
+            <label for="prod-nombre">Nombre del producto</label>
+            <span class="cc-field-hint">{{ formNombre().trim().length }}/120</span>
+          </div>
+          <input
+            id="prod-nombre"
+            name="prodNombre"
+            type="text"
+            maxlength="120"
+            class="cc-input"
+            [class.cc-input-error]="errorNombre() !== null"
+            placeholder="Ej. Camiseta deportiva"
+            [ngModel]="formNombre()"
+            (ngModelChange)="formNombre.set($event)"
+            (blur)="nombreTocado.set(true)"
+            required
+          />
+          @if (errorNombre(); as errNombre) {
+            <span class="cc-field-error">{{ errNombre }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="prod-precio">Precio unitario (USD)</label>
+          <input
+            id="prod-precio"
+            name="prodPrecio"
+            type="text"
+            inputmode="decimal"
+            class="cc-input"
+            [class.cc-input-error]="errorPrecio() !== null"
+            placeholder="0.00"
+            [ngModel]="formPrecioDolares()"
+            (ngModelChange)="formPrecioDolares.set($event)"
+            (blur)="precioTocado.set(true)"
+            required
+          />
+          @if (errorPrecio(); as errPrecio) {
+            <span class="cc-field-error">{{ errPrecio }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="prod-categoria">Categoría (opcional)</label>
+            <span class="cc-field-hint">{{ formCategoria().trim().length }}/80</span>
+          </div>
+          <input
+            id="prod-categoria"
+            name="prodCategoria"
+            type="text"
+            maxlength="80"
+            class="cc-input"
+            [class.cc-input-error]="errorCategoria() !== null"
+            placeholder="Ej. Abarrotes, Ropa, Servicios"
+            [ngModel]="formCategoria()"
+            (ngModelChange)="formCategoria.set($event)"
+            (blur)="categoriaTocada.set(true)"
+          />
+          @if (errorCategoria(); as errCat) {
+            <span class="cc-field-error">{{ errCat }}</span>
+          }
+        </div>
+
+        @if (productoEditando()) {
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              name="prodActivo"
+              [ngModel]="formActivo()"
+              (ngModelChange)="formActivo.set($event)"
+            />
+            <span>Producto activo en catálogo</span>
+          </label>
+        }
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="cc-btn cc-btn-secondary"
+            [disabled]="guardandoProducto()"
+            (click)="cerrarModalProducto()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="cc-btn cc-btn-primary"
+            [disabled]="guardandoProducto()"
+          >
+            {{ guardandoProducto() ? 'Guardando...' : 'Guardar producto' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (modalImportarAbierto()) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card modal-wide" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2>Importar productos por CSV</h2>
+        <span class="cc-field-hint">Formato: <code>nombre,precio,categoria</code> (1 por línea)</span>
+      </div>
+
+      @if (formError(); as errForm) {
+        <div class="cc-alert-error" role="alert">{{ errForm }}</div>
+      }
+
+      <textarea
+        class="cc-input csv-area"
+        rows="7"
+        aria-label="Contenido CSV de productos"
+        [ngModel]="csvTexto()"
+        (ngModelChange)="csvTexto.set($event)"
+      ></textarea>
+
+      <div class="csv-resumen">
+        <span class="cc-badge cc-badge-success">
+          {{ csvAnalisis().validos.length }} válido(s)
+        </span>
+        @if (csvAnalisis().errores.length > 0) {
+          <span class="cc-field-error">{{ csvAnalisis().errores[0] }}</span>
+        }
+      </div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="cc-btn cc-btn-secondary"
+          [disabled]="importando()"
+          (click)="cerrarModalImportar()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="cc-btn cc-btn-primary"
+          [disabled]="
+            importando() ||
+            csvAnalisis().errores.length > 0 ||
+            csvAnalisis().validos.length === 0
+          "
+          (click)="importarCsv()"
+        >
+          {{ importando() ? 'Importando...' : 'Importar lote' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-confirmacion-modal
+  [visible]="confirmacion() !== null"
+  [titulo]="confirmacion()?.titulo ?? ''"
+  [mensaje]="confirmacion()?.mensaje ?? ''"
+  [textoConfirmar]="confirmacion()?.textoConfirmar ?? 'Confirmar'"
+  [peligroso]="confirmacion()?.peligroso ?? false"
+  [procesando]="procesandoConfirmacion()"
+  (confirmar)="ejecutarConfirmacion()"
+  (cancelar)="cancelarConfirmacion()"
+/>
+
+@if (productoAEliminar(); as porEliminar) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card" role="dialog" aria-modal="true">
+      <h2>¿Eliminar producto?</h2>
+      <p class="empty-sub">
+        Se eliminará <strong>{{ porEliminar.nombre }}</strong> de tu catálogo. Si ya tiene ventas
+        registradas, puedes desactivarlo para conservar el historial.
+      </p>
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="cc-btn cc-btn-secondary"
+          [disabled]="eliminando()"
+          (click)="cancelarEliminar()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="cc-btn cc-btn-danger"
+          [disabled]="eliminando()"
+          (click)="confirmarEliminar()"
+        >
+          {{ eliminando() ? 'Eliminando...' : 'Sí, eliminar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-confirmacion-modal
+  [visible]="confirmacion() !== null"
+  [titulo]="confirmacion()?.titulo ?? ''"
+  [mensaje]="confirmacion()?.mensaje ?? ''"
+  [textoConfirmar]="confirmacion()?.textoConfirmar ?? 'Confirmar'"
+  [peligroso]="confirmacion()?.peligroso ?? false"
+  [procesando]="procesandoConfirmacion()"
+  (confirmar)="ejecutarConfirmacion()"
+  (cancelar)="cancelarConfirmacion()"
+/>

@@ -1,0 +1,272 @@
+@if (cargando()) {
+  <app-carga-pantalla
+    titulo="Cargando egresos"
+    detalle="Consultando gastos e inversiones del negocio..."
+  />
+} @else {
+  <section class="page">
+    <header class="hero-card">
+      <div class="hero-top">
+        <div>
+          <span class="hero-eyebrow">Control de salidas</span>
+          <h1>Gastos e Inversiones</h1>
+          <p class="hero-subtitle">
+            Registra egresos operativos o inversiones de inventario con sincronización al móvil.
+          </p>
+        </div>
+        <button type="button" class="cc-btn cc-btn-hero" (click)="abrirNuevo()">
+          + Nuevo egreso
+        </button>
+      </div>
+
+      <div class="hero-kpis">
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Gastos vigentes</span>
+          <strong class="hero-kpi-value">{{ dinero(resumen().gastos) }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Inversiones vigentes</span>
+          <strong class="hero-kpi-value">{{ dinero(resumen().inversiones) }}</strong>
+        </div>
+      </div>
+    </header>
+
+    @if (error(); as mensajeError) {
+      <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
+    }
+
+    <div class="cc-card toolbar">
+      <div class="segmentado" role="tablist" aria-label="Filtrar egresos">
+        <button
+          type="button"
+          class="seg-btn"
+          [class.seg-activo]="filtroTipo() === 'todos'"
+          (click)="filtroTipo.set('todos')"
+        >
+          Todos
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          [class.seg-activo]="filtroTipo() === 'gasto'"
+          (click)="filtroTipo.set('gasto')"
+        >
+          Gastos
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          [class.seg-activo]="filtroTipo() === 'inversion'"
+          (click)="filtroTipo.set('inversion')"
+        >
+          Inversiones
+        </button>
+      </div>
+    </div>
+
+    <div class="cc-card table-card">
+      @if (egresosFiltrados().length === 0) {
+        <div class="empty-state">No hay egresos registrados en esta categoría.</div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Concepto</th>
+                <th>Monto</th>
+                <th>Estado</th>
+                <th class="col-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of egresosFiltrados(); track e.id) {
+                <tr>
+                  <td>{{ e.fecha }}</td>
+                  <td>{{ e.tipo === 'inversion' ? 'Inversión' : 'Gasto' }}</td>
+                  <td>
+                    <div class="cell-strong">{{ e.concepto }}</div>
+                    @if (e.motivoAnulacion) {
+                      <div class="cell-sub">Motivo: {{ e.motivoAnulacion }}</div>
+                    }
+                  </td>
+                  <td class="cell-strong">{{ dinero(e.monto) }}</td>
+                  <td>
+                    <span
+                      class="cc-badge"
+                      [class.cc-badge-success]="e.estado === 'vigente'"
+                      [class.badge-danger]="e.estado === 'anulado'"
+                    >
+                      {{ e.estado === 'vigente' ? 'Vigente' : 'Anulado' }}
+                    </span>
+                  </td>
+                  <td class="col-right">
+                    @if (e.estado === 'vigente') {
+                      <button
+                        type="button"
+                        class="cc-btn cc-btn-danger cc-btn-sm"
+                        (click)="solicitarAnular(e)"
+                      >
+                        Anular
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (modalNuevoAbierto()) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card" role="dialog" aria-modal="true">
+      <h2>Nuevo egreso</h2>
+
+      @if (formError(); as err) {
+        <div class="cc-alert-error" role="alert">{{ err }}</div>
+      }
+
+      <form class="modal-form" (ngSubmit)="guardar()" novalidate>
+        <div class="field">
+          <label for="eg-tipo">Tipo</label>
+          <select
+            id="eg-tipo"
+            name="egTipo"
+            class="cc-input"
+            [ngModel]="formTipo()"
+            (ngModelChange)="formTipo.set($event)"
+          >
+            <option value="gasto">Gasto</option>
+            <option value="inversion">Inversión</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="eg-concepto">Concepto</label>
+          <input
+            id="eg-concepto"
+            name="egConcepto"
+            type="text"
+            maxlength="160"
+            class="cc-input"
+            [class.cc-input-error]="errorConcepto() !== null"
+            placeholder="Ej. Compra de mercadería"
+            [ngModel]="formConcepto()"
+            (ngModelChange)="formConcepto.set($event)"
+            (blur)="conceptoTocado.set(true)"
+            required
+          />
+          @if (errorConcepto(); as errC) {
+            <span class="cc-field-error">{{ errC }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="eg-monto">Monto (USD)</label>
+          <input
+            id="eg-monto"
+            name="egMonto"
+            type="text"
+            inputmode="decimal"
+            class="cc-input"
+            [class.cc-input-error]="errorMonto() !== null"
+            placeholder="0.00"
+            [ngModel]="formMonto()"
+            (ngModelChange)="formMonto.set($event)"
+            (blur)="montoTocado.set(true)"
+            required
+          />
+          @if (errorMonto(); as errM) {
+            <span class="cc-field-error">{{ errM }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="eg-fecha">Fecha</label>
+          <input
+            id="eg-fecha"
+            name="egFecha"
+            type="date"
+            class="cc-input"
+            [ngModel]="formFecha()"
+            (ngModelChange)="formFecha.set($event)"
+            required
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="cc-btn cc-btn-secondary"
+            [disabled]="guardando()"
+            (click)="cerrarNuevo()"
+          >
+            Cancelar
+          </button>
+          <button type="submit" class="cc-btn cc-btn-primary" [disabled]="guardando()">
+            {{ guardando() ? 'Guardando...' : 'Guardar egreso' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (egresoAAnular(); as porAnular) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card" role="dialog" aria-modal="true">
+      <h2>Anular egreso</h2>
+      <p class="cell-sub">Ingresa el motivo para anular <strong>{{ porAnular.concepto }}</strong>.</p>
+      <textarea
+        class="cc-input"
+        rows="3"
+        maxlength="500"
+        aria-label="Motivo de anulación"
+        placeholder="Ej. Registro duplicado"
+        [ngModel]="motivoAnulacion()"
+        (ngModelChange)="motivoAnulacion.set($event)"
+      ></textarea>
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="cc-btn cc-btn-secondary"
+          [disabled]="anulando()"
+          (click)="egresoAAnular.set(null)"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="cc-btn cc-btn-danger"
+          [disabled]="anulando() || !motivoAnulacion().trim()"
+          (click)="confirmarAnular()"
+        >
+          {{ anulando() ? 'Anulando...' : 'Confirmar anulación' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-confirmacion-modal
+  [visible]="confirmacionVisible()"
+  titulo="Confirmar nuevo egreso"
+  [mensaje]="
+    '¿Confirmas registrar este ' +
+    (formTipo() === 'inversion' ? 'egreso por inversión' : 'gasto') +
+    ' (' +
+    formConcepto().trim() +
+    ') por $' +
+    formMonto().trim() +
+    '?'
+  "
+  textoConfirmar="Sí, registrar"
+  [procesando]="procesandoConfirmacion()"
+  (confirmar)="confirmarGuardar()"
+  (cancelar)="confirmacionVisible.set(false)"
+/>

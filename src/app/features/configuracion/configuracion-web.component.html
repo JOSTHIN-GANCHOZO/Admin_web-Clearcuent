@@ -1,0 +1,285 @@
+@if (cargando()) {
+  <app-carga-pantalla
+    titulo="Cargando configuración"
+    detalle="Obteniendo cuentas de cobro y plantilla de recordatorios..."
+  />
+} @else {
+  <section class="page">
+    <header class="hero-card">
+      <div>
+        <span class="hero-eyebrow">Ajustes del negocio</span>
+        <h1>Cuentas de Cobro y Recordatorios</h1>
+        <p class="hero-subtitle">
+          Administra tus cuentas bancarias para transferencias y la plantilla automática de WhatsApp.
+        </p>
+      </div>
+    </header>
+
+    @if (error(); as mensajeError) {
+      <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
+    }
+
+    <div class="config-grid">
+      <section class="cc-card panel-box">
+        <div class="box-head">
+          <div>
+            <h2>Cuentas bancarias de cobro</h2>
+            <span class="cc-field-hint">Hasta 5 cuentas visibles en tus comprobantes</span>
+          </div>
+          <button
+            type="button"
+            class="cc-btn cc-btn-primary cc-btn-sm"
+            [disabled]="cuentas().length >= 5"
+            (click)="abrirNuevaCuenta()"
+          >
+            + Agregar
+          </button>
+        </div>
+
+        @if (cuentas().length === 0) {
+          <p class="empty-text">No tienes cuentas bancarias registradas todavía.</p>
+        } @else {
+          <ul class="accounts-list">
+            @for (c of cuentas(); track c.id) {
+              <li class="account-item">
+                <div>
+                  <strong>{{ c.banco }} · {{ c.tipo_cuenta }}</strong>
+                  <div class="account-meta">{{ c.numero_cuenta }} — {{ c.titular }}</div>
+                </div>
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-danger cc-btn-sm"
+                  (click)="eliminarCuenta(c)"
+                >
+                  Quitar
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="cc-card panel-box">
+        <div class="box-head">
+          <div>
+            <h2>Recordatorios de cobro</h2>
+            <span class="cc-field-hint">Horario permitido: 08:00 a 20:00</span>
+          </div>
+        </div>
+
+        <form class="config-form" (ngSubmit)="guardarRecordatorios()" novalidate>
+          <div class="two-cols">
+            <div class="field">
+              <label for="rec-dias">Días antes (1–7)</label>
+              <input
+                id="rec-dias"
+                name="recDias"
+                type="number"
+                min="1"
+                max="7"
+                class="cc-input"
+                [ngModel]="diasAntes()"
+                (ngModelChange)="diasAntes.set(+$event)"
+              />
+            </div>
+            <div class="field">
+              <label for="rec-hora">Hora de envío</label>
+              <input
+                id="rec-hora"
+                name="recHora"
+                type="time"
+                class="cc-input"
+                [class.cc-input-error]="!horaValida()"
+                [ngModel]="horaEnvio()"
+                (ngModelChange)="horaEnvio.set($event)"
+              />
+              @if (!horaValida()) {
+                <span class="cc-field-error">Debe estar entre 08:00 y 20:00.</span>
+              }
+            </div>
+          </div>
+
+          <div class="two-cols">
+            <div class="field">
+              <label for="rec-mora">Frecuencia mora (días 1–7)</label>
+              <input
+                id="rec-mora"
+                name="recMora"
+                type="number"
+                min="1"
+                max="7"
+                class="cc-input"
+                [ngModel]="frecuenciaMora()"
+                (ngModelChange)="frecuenciaMora.set(+$event)"
+              />
+            </div>
+            <div class="field">
+              <label for="rec-max">Máx. recordatorios (1–10)</label>
+              <input
+                id="rec-max"
+                name="recMax"
+                type="number"
+                min="1"
+                max="10"
+                class="cc-input"
+                [ngModel]="maxRecordatorios()"
+                (ngModelChange)="maxRecordatorios.set(+$event)"
+              />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              name="recDia"
+              [ngModel]="avisoDiaVencimiento()"
+              (ngModelChange)="avisoDiaVencimiento.set($event)"
+            />
+            <span>Enviar aviso el mismo día del vencimiento</span>
+          </label>
+
+          <div class="field">
+            <label for="rec-plantilla">Plantilla de mensaje</label>
+            <textarea
+              id="rec-plantilla"
+              name="recPlantilla"
+              rows="4"
+              maxlength="2000"
+              class="cc-input"
+              [ngModel]="plantillaMensaje()"
+              (ngModelChange)="plantillaMensaje.set($event)"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            class="cc-btn cc-btn-primary"
+            [disabled]="guardandoConfig() || !configValida()"
+          >
+            {{ guardandoConfig() ? 'Guardando...' : 'Guardar recordatorios' }}
+          </button>
+        </form>
+      </section>
+    </div>
+  </section>
+}
+
+@if (modalCuentaAbierto()) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card" role="dialog" aria-modal="true">
+      <h2>Nueva cuenta de cobro</h2>
+
+      @if (formCuentaError(); as errCta) {
+        <div class="cc-alert-error" role="alert">{{ errCta }}</div>
+      }
+
+      <form class="config-form" (ngSubmit)="guardarCuenta()" novalidate>
+        <div class="field">
+          <label for="cta-banco">Banco o billetera</label>
+          <input
+            id="cta-banco"
+            name="ctaBanco"
+            type="text"
+            maxlength="120"
+            class="cc-input"
+            [class.cc-input-error]="errorBanco() !== null"
+            placeholder="Ej. Banco Pichincha"
+            [ngModel]="banco()"
+            (ngModelChange)="banco.set($event)"
+            (blur)="bancoTocado.set(true)"
+            required
+          />
+          @if (errorBanco(); as errB) {
+            <span class="cc-field-error">{{ errB }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="cta-tipo">Tipo de cuenta</label>
+          <input
+            id="cta-tipo"
+            name="ctaTipo"
+            type="text"
+            maxlength="50"
+            class="cc-input"
+            [class.cc-input-error]="errorTipoCuenta() !== null"
+            placeholder="Ej. Ahorros o Corriente"
+            [ngModel]="tipoCuenta()"
+            (ngModelChange)="tipoCuenta.set($event)"
+            (blur)="tipoCuentaTocado.set(true)"
+            required
+          />
+          @if (errorTipoCuenta(); as errTc) {
+            <span class="cc-field-error">{{ errTc }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="cta-num">Número de cuenta</label>
+          <input
+            id="cta-num"
+            name="ctaNum"
+            type="text"
+            inputmode="numeric"
+            maxlength="80"
+            class="cc-input"
+            [class.cc-input-error]="errorNumeroCuenta() !== null"
+            placeholder="Ej. 2201234567"
+            [ngModel]="numeroCuenta()"
+            (ngModelChange)="numeroCuenta.set($event)"
+            (blur)="numeroCuentaTocado.set(true)"
+            required
+          />
+          @if (errorNumeroCuenta(); as errNum) {
+            <span class="cc-field-error">{{ errNum }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="cta-titular">Titular</label>
+          <input
+            id="cta-titular"
+            name="ctaTitular"
+            type="text"
+            maxlength="160"
+            class="cc-input"
+            [class.cc-input-error]="errorTitular() !== null"
+            placeholder="Ej. Juan Pérez"
+            [ngModel]="titular()"
+            (ngModelChange)="titular.set($event)"
+            (blur)="titularTocado.set(true)"
+            required
+          />
+          @if (errorTitular(); as errTit) {
+            <span class="cc-field-error">{{ errTit }}</span>
+          }
+        </div>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="cc-btn cc-btn-secondary"
+            [disabled]="guardandoCuenta()"
+            (click)="modalCuentaAbierto.set(false)"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="cc-btn cc-btn-primary"
+            [disabled]="guardandoCuenta()"
+          >
+            {{ guardandoCuenta() ? 'Guardando...' : 'Guardar cuenta' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<app-confirmacion-modal
+  [visible]="confirmacion() !== null"
+  [titulo]="confirmacion()?.titulo ?? ''"
+  [mensaje]="confirmacion()?.mensaje ?? ''"
+  [textoConfirmar]="confirmacion()?.textoConfirmar ?? 'Confirmar'"
+  [peligroso]="confirmacion()?.peligroso ?? false"
+  [procesando]="procesandoConfirmacion()"
+  (confirmar)="ejecutarConfirmacion()"
+  (cancelar)="cancelarConfirmacion()"
+/>

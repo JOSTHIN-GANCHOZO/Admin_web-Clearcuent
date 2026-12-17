@@ -1,0 +1,35 @@
+@if (visible) {
+  <div class="confirm-backdrop">
+    <div class="cc-card confirm-card" role="alertdialog" aria-modal="true">
+      <div class="confirm-icon" [class.confirm-icon-danger]="peligroso" aria-hidden="true">
+        @if (peligroso) {
+          <span>!</span>
+        } @else {
+          <span>✓</span>
+        }
+      </div>
+      <h2>{{ titulo }}</h2>
+      <p>{{ mensaje }}</p>
+      <div class="confirm-actions">
+        <button
+          type="button"
+          class="cc-btn cc-btn-secondary"
+          [disabled]="procesando"
+          (click)="cancelar.emit()"
+        >
+          {{ textoCancelar }}
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          [class.cc-btn-danger]="peligroso"
+          [class.cc-btn-primary]="!peligroso"
+          [disabled]="procesando"
+          (click)="confirmar.emit()"
+        >
+          {{ procesando ? 'Procesando...' : textoConfirmar }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

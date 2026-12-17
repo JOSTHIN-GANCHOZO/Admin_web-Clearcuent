@@ -1,0 +1,213 @@
+@if (cargando()) {
+  <app-carga-pantalla
+    titulo="Cargando clientes"
+    detalle="Consultando saldos y contactos..."
+  />
+} @else {
+  <section class="page">
+    <header class="hero-card">
+      <div class="hero-top">
+        <div>
+          <span class="hero-eyebrow">Cartera de clientes</span>
+          <h1>Clientes</h1>
+          <p class="hero-subtitle">
+            Consulta saldos pendientes, teléfonos y preferencias de recordatorios.
+          </p>
+        </div>
+        <button type="button" class="cc-btn cc-btn-hero" (click)="abrirNuevo()">
+          + Nuevo cliente
+        </button>
+      </div>
+
+      <div class="hero-kpis">
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Total clientes</span>
+          <strong class="hero-kpi-value">{{ clientes().length }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">Saldo por cobrar</span>
+          <strong class="hero-kpi-value">{{ dinero(totalPorCobrar()) }}</strong>
+        </div>
+      </div>
+    </header>
+
+    @if (error(); as mensajeError) {
+      <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
+    }
+
+    <div class="cc-card toolbar">
+      <input
+        type="search"
+        class="cc-input"
+        placeholder="Buscar por nombre o teléfono..."
+        aria-label="Buscar clientes"
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+      />
+    </div>
+
+    <div class="cc-card table-card">
+      @if (clientesFiltrados().length === 0) {
+        <div class="empty-state">No hay clientes registrados con ese criterio.</div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Teléfono</th>
+                <th>Recordatorios</th>
+                <th>Saldo pendiente</th>
+                <th class="col-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of clientesFiltrados(); track c.id) {
+                <tr>
+                  <td>
+                    <div class="cell-strong">{{ c.nombre }}</div>
+                    @if (c.direccion) {
+                      <div class="cell-sub">{{ c.direccion }}</div>
+                    }
+                  </td>
+                  <td>{{ c.telefono }}</td>
+                  <td>
+                    <span
+                      class="cc-badge"
+                      [class.cc-badge-success]="c.recordatoriosActivos"
+                      [class.cc-badge-muted]="!c.recordatoriosActivos"
+                    >
+                      {{ c.recordatoriosActivos ? 'Activos' : 'Pausados' }}
+                    </span>
+                  </td>
+                  <td class="cell-strong">{{ dinero(c.saldoPendiente) }}</td>
+                  <td class="col-right">
+                    <button
+                      type="button"
+                      class="cc-btn cc-btn-secondary cc-btn-sm"
+                      (click)="abrirEditar(c)"
+                    >
+                      Editar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (modalAbierto()) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card" role="dialog" aria-modal="true">
+      <h2>{{ editando() ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
+
+      @if (formError(); as err) {
+        <div class="cc-alert-error" role="alert">{{ err }}</div>
+      }
+
+      <form class="modal-form" (ngSubmit)="guardar()" novalidate>
+        <div class="field">
+          <label for="cli-nombre">Nombre completo</label>
+          <input
+            id="cli-nombre"
+            name="cliNombre"
+            type="text"
+            maxlength="120"
+            class="cc-input"
+            [class.cc-input-error]="errorNombre() !== null"
+            [ngModel]="formNombre()"
+            (ngModelChange)="formNombre.set($event)"
+            (blur)="nombreTocado.set(true)"
+            required
+          />
+          @if (errorNombre(); as errN) {
+            <span class="cc-field-error">{{ errN }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="cli-telefono">Teléfono / WhatsApp</label>
+          <input
+            id="cli-telefono"
+            name="cliTelefono"
+            type="tel"
+            maxlength="32"
+            class="cc-input"
+            [class.cc-input-error]="errorTelefono() !== null"
+            [ngModel]="formTelefono()"
+            (ngModelChange)="formTelefono.set($event)"
+            (blur)="telefonoTocado.set(true)"
+            required
+          />
+          @if (errorTelefono(); as errT) {
+            <span class="cc-field-error">{{ errT }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="cli-dir">Dirección (opcional)</label>
+          <input
+            id="cli-dir"
+            name="cliDir"
+            type="text"
+            maxlength="300"
+            class="cc-input"
+            [ngModel]="formDireccion()"
+            (ngModelChange)="formDireccion.set($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label for="cli-notas">Notas (opcional)</label>
+          <textarea
+            id="cli-notas"
+            name="cliNotas"
+            rows="2"
+            maxlength="1000"
+            class="cc-input"
+            [ngModel]="formNotas()"
+            (ngModelChange)="formNotas.set($event)"
+          ></textarea>
+        </div>
+
+        <label class="checkbox-row">
+          <input
+            type="checkbox"
+            name="cliRec"
+            [ngModel]="formRecordatorios()"
+            (ngModelChange)="formRecordatorios.set($event)"
+          />
+          <span>Enviar recordatorios de cobro a este cliente</span>
+        </label>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="cc-btn cc-btn-secondary"
+            [disabled]="guardando()"
+            (click)="cerrarModal()"
+          >
+            Cancelar
+          </button>
+          <button type="submit" class="cc-btn cc-btn-primary" [disabled]="guardando()">
+            {{ guardando() ? 'Guardando...' : 'Guardar cliente' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<app-confirmacion-modal
+  [visible]="confirmacionVisible()"
+  [titulo]="editando() ? 'Confirmar edición de cliente' : 'Confirmar nuevo cliente'"
+  [mensaje]="'¿Confirmas guardar los datos de ' + formNombre().trim() + '?'"
+  textoConfirmar="Sí, guardar"
+  [procesando]="procesandoConfirmacion()"
+  (confirmar)="confirmarGuardar()"
+  (cancelar)="confirmacionVisible.set(false)"
+/>
