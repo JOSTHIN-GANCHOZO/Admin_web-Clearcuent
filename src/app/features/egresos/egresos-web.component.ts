@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ComercioService } from '../../core/comercio.service';
 import { EgresoComercioWeb } from '../../core/models';
+import { RefrescoVivoService } from '../../core/refresco-vivo.service';
 import { ToastService } from '../../core/toast.service';
 import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
 import { ConfirmacionModalComponent } from '../../shared/confirmacion-modal/confirmacion-modal.component';
@@ -20,6 +21,8 @@ const PRECIO_REGEX = /^\d+([.,]\d{1,2})?$/;
 export class EgresosWebComponent implements OnInit {
   private readonly comercioService = inject(ComercioService);
   private readonly toastService = inject(ToastService);
+  private readonly refrescoVivo = inject(RefrescoVivoService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly egresos = signal<EgresoComercioWeb[]>([]);
   readonly cargando = signal(true);
@@ -85,6 +88,10 @@ export class EgresosWebComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    this.refrescoVivo.registrar(this.destroyRef, async () => {
+      if (this.modalNuevoAbierto() || this.egresoAAnular() !== null) return;
+      this.egresos.set(await this.comercioService.listarEgresos());
+    });
     await this.cargar();
   }
 

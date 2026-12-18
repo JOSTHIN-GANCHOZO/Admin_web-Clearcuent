@@ -17,7 +17,7 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 1.1rem 0.85rem;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--cc-surface-elevated);
   backdrop-filter: blur(12px);
   border-right: 1px solid var(--cc-border);
   transition: width 0.2s ease;
@@ -209,9 +209,13 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    background: rgba(255, 255, 255, 0.9);
+    background: var(--cc-surface-elevated);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--cc-border);
+  }
+
+  .mobile-bar-actions {
+    margin-left: auto;
   }
 
   .mobile-brand {

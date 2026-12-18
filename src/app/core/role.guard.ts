@@ -14,6 +14,16 @@ export const invitadoGuard: CanActivateFn = async () => {
   return true;
 };
 
+export const autenticadoGuard: CanActivateFn = async () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  const sesion = await authService.asegurarSesionVerificada();
+  if (!sesion) {
+    return router.parseUrl('/login');
+  }
+  return true;
+};
+
 export const rolGuard =
   (rolEsperado: RolUsuario): CanActivateFn =>
   async () => {

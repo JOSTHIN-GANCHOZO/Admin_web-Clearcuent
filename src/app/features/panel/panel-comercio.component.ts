@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 import { ComercioService } from '../../core/comercio.service';
 import { ResumenComercioWeb } from '../../core/models';
+import { RefrescoVivoService } from '../../core/refresco-vivo.service';
 import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
 
 @Component({
@@ -16,6 +17,8 @@ import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantal
 })
 export class PanelComercioComponent implements OnInit {
   private readonly comercioService = inject(ComercioService);
+  private readonly refrescoVivo = inject(RefrescoVivoService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
 
   readonly resumen = signal<ResumenComercioWeb | null>(null);
@@ -23,6 +26,9 @@ export class PanelComercioComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
+    this.refrescoVivo.registrar(this.destroyRef, async () => {
+      this.resumen.set(await this.comercioService.obtenerResumen());
+    });
     await this.cargar();
   }
 

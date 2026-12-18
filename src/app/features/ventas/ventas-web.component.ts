@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ComercioService } from '../../core/comercio.service';
 import { DetalleVentaComercioWeb, VentaComercioWeb } from '../../core/models';
+import { RefrescoVivoService } from '../../core/refresco-vivo.service';
 import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
 
 @Component({
@@ -15,6 +16,8 @@ import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantal
 })
 export class VentasWebComponent implements OnInit {
   private readonly comercioService = inject(ComercioService);
+  private readonly refrescoVivo = inject(RefrescoVivoService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly ventas = signal<VentaComercioWeb[]>([]);
   readonly cargando = signal(true);
@@ -48,6 +51,9 @@ export class VentasWebComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    this.refrescoVivo.registrar(this.destroyRef, async () => {
+      this.ventas.set(await this.comercioService.listarVentas());
+    });
     await this.cargar();
   }
 

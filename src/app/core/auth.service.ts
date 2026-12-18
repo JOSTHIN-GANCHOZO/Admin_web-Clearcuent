@@ -29,6 +29,21 @@ export class AuthService {
     this.sesionVerificadaSignal.set(true);
   }
 
+  actualizarDatosUsuarioLocal(nombre: string, negocio: string): void {
+    this.sesionSignal.update((actual) =>
+      actual
+        ? {
+            ...actual,
+            usuario: {
+              ...actual.usuario,
+              nombre,
+              negocio,
+            },
+          }
+        : null,
+    );
+  }
+
   rutaInicioPorRol(rol: RolUsuario): string {
     return rol === 'ADMIN' ? '/admin' : '/panel';
   }
