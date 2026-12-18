@@ -14,6 +14,9 @@
       <img src="clearcuent-icon.svg" alt="ClearCuent" class="brand-logo-sm" />
       <span>ClearCuent Web</span>
     </div>
+    <div class="mobile-bar-actions">
+      <app-tema-boton [compacto]="true" />
+    </div>
   </header>
 
   @if (menuMovilAbierto()) {
@@ -151,6 +154,19 @@
           @if (!colapsado()) { <span>Panel de Plataforma</span> }
         </a>
       }
+      <a
+        routerLink="/cuenta"
+        routerLinkActive="nav-link-active"
+        class="nav-link"
+        title="Mi cuenta"
+        (click)="cerrarMenuMovil()"
+      >
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" stroke-linecap="round" />
+        </svg>
+        @if (!colapsado()) { <span>Mi cuenta</span> }
+      </a>
     </nav>
 
     <div class="sidebar-foot">
@@ -164,6 +180,7 @@
           </div>
         }
       }
+      <app-tema-boton [compacto]="colapsado()" [anchoCompleto]="!colapsado()" />
       <button
         type="button"
         class="logout-btn"

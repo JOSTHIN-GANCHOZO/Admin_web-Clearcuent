@@ -126,62 +126,199 @@
       </aside>
 
       <section class="login-panel">
+        <div class="login-theme-toggle">
+          <app-tema-boton />
+        </div>
         <div class="cc-card login-form-card">
           <div class="login-header">
             <img src="clearcuent-icon.svg" alt="ClearCuent" class="login-logo-mobile" />
-            <h1>Bienvenido de nuevo</h1>
-            <p>Inicia sesión para entrar al portal web de ClearCuent</p>
+            @if (modo() === 'login') {
+              <h1>Bienvenido de nuevo</h1>
+              <p>Inicia sesión para entrar al portal web de ClearCuent</p>
+            } @else {
+              <h1>Recuperar contraseña</h1>
+              <p>
+                @if (modo() === 'solicitar') {
+                  Ingresa tu correo para recibir un código de verificación
+                } @else if (modo() === 'codigo') {
+                  Ingresa el código de 6 dígitos enviado a {{ correo().trim() }}
+                } @else {
+                  Define tu nueva contraseña segura
+                }
+              </p>
+            }
           </div>
+
+          @if (aviso(); as mensajeAviso) {
+            <div class="cc-alert-info" role="status">{{ mensajeAviso }}</div>
+          }
 
           @if (error(); as mensajeError) {
             <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
           }
 
-          <form class="login-form" (ngSubmit)="iniciarSesion()" novalidate>
-            <div class="field">
-              <label for="correo">Correo electrónico</label>
-              <input
-                id="correo"
-                name="correo"
-                type="email"
-                class="cc-input"
-                [class.cc-input-error]="errorCorreo() !== null"
-                autocomplete="email"
-                placeholder="tu@correo.com"
-                [ngModel]="correo()"
-                (ngModelChange)="correo.set($event)"
-                (blur)="correoTocado.set(true)"
-                required
-              />
-              @if (errorCorreo(); as errCorreo) {
-                <span class="cc-field-error">{{ errCorreo }}</span>
-              }
-            </div>
+          @if (modo() === 'login') {
+            <form class="login-form" (ngSubmit)="iniciarSesion()" novalidate>
+              <div class="field">
+                <label for="correo">Correo electrónico</label>
+                <input
+                  id="correo"
+                  name="correo"
+                  type="email"
+                  class="cc-input"
+                  [class.cc-input-error]="errorCorreo() !== null"
+                  autocomplete="email"
+                  placeholder="tu@correo.com"
+                  [ngModel]="correo()"
+                  (ngModelChange)="correo.set($event)"
+                  (blur)="correoTocado.set(true)"
+                  required
+                />
+                @if (errorCorreo(); as errCorreo) {
+                  <span class="cc-field-error">{{ errCorreo }}</span>
+                }
+              </div>
 
-            <div class="field">
-              <label for="contrasena">Contraseña</label>
-              <input
-                id="contrasena"
-                name="contrasena"
-                type="password"
-                class="cc-input"
-                [class.cc-input-error]="errorContrasena() !== null"
-                autocomplete="current-password"
-                placeholder="••••••••"
-                [ngModel]="contrasena()"
-                (ngModelChange)="contrasena.set($event)"
-                (blur)="contrasenaTocada.set(true)"
-                required
-              />
-              @if (errorContrasena(); as errPass) {
-                <span class="cc-field-error">{{ errPass }}</span>
-              }
-            </div>
+              <div class="field">
+                <label for="contrasena">Contraseña</label>
+                <input
+                  id="contrasena"
+                  name="contrasena"
+                  type="password"
+                  class="cc-input"
+                  [class.cc-input-error]="errorContrasena() !== null"
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                  [ngModel]="contrasena()"
+                  (ngModelChange)="contrasena.set($event)"
+                  (blur)="contrasenaTocada.set(true)"
+                  required
+                />
+                @if (errorContrasena(); as errPass) {
+                  <span class="cc-field-error">{{ errPass }}</span>
+                }
+                <button type="button" class="link-btn link-right" (click)="abrirRecuperacion()">
+                  ¿Olvidaste tu contraseña?
+                </button>
+              </div>
 
-            <button type="submit" class="cc-btn cc-btn-primary submit-btn">
-              Iniciar sesión
-            </button>
-          </form>
+              <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+                Iniciar sesión
+              </button>
+            </form>
+          } @else if (modo() === 'solicitar') {
+            <form class="login-form" (ngSubmit)="solicitarCodigo()" novalidate>
+              <div class="field">
+                <label for="rec-correo">Correo electrónico</label>
+                <input
+                  id="rec-correo"
+                  name="correo"
+                  type="email"
+                  class="cc-input"
+                  [class.cc-input-error]="errorCorreo() !== null"
+                  autocomplete="email"
+                  placeholder="tu@correo.com"
+                  [ngModel]="correo()"
+                  (ngModelChange)="correo.set($event)"
+                  (blur)="correoTocado.set(true)"
+                  required
+                />
+                @if (errorCorreo(); as errCorreo) {
+                  <span class="cc-field-error">{{ errCorreo }}</span>
+                }
+              </div>
+
+              <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+                Enviar código
+              </button>
+              <button type="button" class="link-btn link-center" (click)="volverALogin()">
+                Volver al inicio de sesión
+              </button>
+            </form>
+          } @else if (modo() === 'codigo') {
+            <form class="login-form" (ngSubmit)="confirmarCodigo()" novalidate>
+              <div class="field">
+                <label for="rec-codigo">Código de verificación</label>
+                <input
+                  id="rec-codigo"
+                  name="codigo"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  class="cc-input"
+                  [class.cc-input-error]="errorCodigo() !== null"
+                  placeholder="000000"
+                  [ngModel]="codigo()"
+                  (ngModelChange)="codigo.set($event)"
+                  (blur)="recuperacionTocada.set(true)"
+                  required
+                />
+                @if (errorCodigo(); as errCod) {
+                  <span class="cc-field-error">{{ errCod }}</span>
+                }
+              </div>
+
+              <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+                Verificar código
+              </button>
+              <button type="button" class="link-btn link-center" (click)="volverALogin()">
+                Volver al inicio de sesión
+              </button>
+            </form>
+          } @else {
+            <form class="login-form" (ngSubmit)="restablecerContrasena()" novalidate>
+              <div class="field">
+                <label for="rec-nueva">Nueva contraseña</label>
+                <input
+                  id="rec-nueva"
+                  name="nuevaContrasena"
+                  type="password"
+                  class="cc-input"
+                  [class.cc-input-error]="errorNuevaClave() !== null"
+                  autocomplete="new-password"
+                  placeholder="Mínimo 10 caracteres"
+                  [ngModel]="nuevaContrasena()"
+                  (ngModelChange)="nuevaContrasena.set($event)"
+                  (blur)="recuperacionTocada.set(true)"
+                  required
+                />
+                @if (errorNuevaClave(); as errNueva) {
+                  <span class="cc-field-error">{{ errNueva }}</span>
+                } @else {
+                  <span class="cc-field-hint">
+                    Mínimo 10 caracteres con mayúscula, minúscula, número y símbolo.
+                  </span>
+                }
+              </div>
+
+              <div class="field">
+                <label for="rec-confirmar">Confirmar contraseña</label>
+                <input
+                  id="rec-confirmar"
+                  name="confirmarContrasena"
+                  type="password"
+                  class="cc-input"
+                  [class.cc-input-error]="errorConfirmarClave() !== null"
+                  autocomplete="new-password"
+                  placeholder="Repite tu nueva contraseña"
+                  [ngModel]="confirmarContrasena()"
+                  (ngModelChange)="confirmarContrasena.set($event)"
+                  (blur)="recuperacionTocada.set(true)"
+                  required
+                />
+                @if (errorConfirmarClave(); as errConf) {
+                  <span class="cc-field-error">{{ errConf }}</span>
+                }
+              </div>
+
+              <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+                Restablecer contraseña
+              </button>
+              <button type="button" class="link-btn link-center" (click)="volverALogin()">
+                Volver al inicio de sesión
+              </button>
+            </form>
+          }
         </div>
       </section>
     </div>

@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
+import { TemaService } from './core/tema.service';
 import { ToastContainerComponent } from './shared/toast-container/toast-container.component';
 
 @Component({
@@ -9,4 +10,6 @@ import { ToastContainerComponent } from './shared/toast-container/toast-containe
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
-export class App {}
+export class App {
+  protected readonly temaService = inject(TemaService);
+}

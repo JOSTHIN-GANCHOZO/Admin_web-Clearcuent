@@ -1,10 +1,11 @@
 import { Routes } from '@angular/router';
 
-import { inicioPorDefectoGuard, invitadoGuard, rolGuard } from './core/role.guard';
+import { autenticadoGuard, inicioPorDefectoGuard, invitadoGuard, rolGuard } from './core/role.guard';
 import { AdminDashboardComponent } from './features/admin/admin-dashboard.component';
 import { CatalogoComponent } from './features/catalogo/catalogo.component';
 import { ClientesWebComponent } from './features/clientes/clientes-web.component';
 import { ConfiguracionWebComponent } from './features/configuracion/configuracion-web.component';
+import { CuentaWebComponent } from './features/cuenta/cuenta-web.component';
 import { EgresosWebComponent } from './features/egresos/egresos-web.component';
 import { LoginComponent } from './features/login/login.component';
 import { PanelComercioComponent } from './features/panel/panel-comercio.component';
@@ -61,6 +62,11 @@ export const routes: Routes = [
         path: 'admin',
         component: AdminDashboardComponent,
         canActivate: [rolGuard('ADMIN')],
+      },
+      {
+        path: 'cuenta',
+        component: CuentaWebComponent,
+        canActivate: [autenticadoGuard],
       },
     ],
   },

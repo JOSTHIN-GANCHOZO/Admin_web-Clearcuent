@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { ToastService } from '../core/toast.service';
 import { ConfirmacionModalComponent } from '../shared/confirmacion-modal/confirmacion-modal.component';
+import { TemaBotonComponent } from '../shared/tema-boton/tema-boton.component';
 
 const INACTIVIDAD_ADMIN_MS = 5 * 60 * 1000;
 const INACTIVIDAD_MERCHANT_MS = 15 * 60 * 1000;
@@ -11,7 +12,7 @@ const INACTIVIDAD_MERCHANT_MS = 15 * 60 * 1000;
 @Component({
   selector: 'app-portal-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ConfirmacionModalComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ConfirmacionModalComponent, TemaBotonComponent],
   templateUrl: './portal-shell.component.html',
   styleUrl: './portal-shell.component.css',
 })

@@ -28,6 +28,33 @@
   --cc-shadow: 0 2px 6px rgba(16, 41, 30, 0.04), 0 12px 28px rgba(16, 41, 30, 0.06);
 }
 
+:root[data-theme='dark'] {
+  --cc-bg: #0c1410;
+  --cc-bg-alt: #101b16;
+  --cc-halo-a: rgba(19, 166, 111, 0.14);
+  --cc-halo-b: rgba(41, 201, 137, 0.1);
+  --cc-surface: #13201a;
+  --cc-surface-elevated: rgba(20, 34, 27, 0.94);
+  --cc-surface-alt: #1a2a22;
+  --cc-surface-mint: #122c21;
+  --cc-border: #253b30;
+  --cc-border-soft: #1d3026;
+  --cc-text: #eaf4ee;
+  --cc-text-muted: #9eb5a8;
+  --cc-text-soft: #758e80;
+  --cc-primary: #17b87a;
+  --cc-primary-hover: #29c989;
+  --cc-emerald: #17b87a;
+  --cc-mint: #29c989;
+  --cc-primary-soft: rgba(23, 184, 122, 0.18);
+  --cc-hero-gradient: linear-gradient(135deg, #063f2d 0%, #086144 54%, #0f8a5c 100%);
+  --cc-danger: #f06a6a;
+  --cc-danger-soft: rgba(240, 106, 106, 0.18);
+  --cc-warning: #eab338;
+  --cc-warning-soft: rgba(234, 179, 56, 0.18);
+  --cc-shadow: 0 4px 14px rgba(0, 0, 0, 0.36), 0 14px 32px rgba(0, 0, 0, 0.42);
+}
+
 *,
 *::before,
 *::after {
@@ -101,7 +128,7 @@ textarea {
 
 .cc-btn-hero {
   background: #ffffff;
-  color: var(--cc-primary-hover);
+  color: #07563d;
   box-shadow: 0 4px 14px rgba(7, 86, 61, 0.22);
 }
 
@@ -135,7 +162,7 @@ textarea {
 }
 
 .cc-btn-danger:hover:not(:disabled) {
-  background: #f8d4d4;
+  background: rgba(214, 69, 69, 0.24);
 }
 
 .cc-btn-sm {
@@ -173,7 +200,7 @@ textarea {
 
 .cc-input-error {
   border-color: var(--cc-danger);
-  background: #fffafa;
+  background: var(--cc-danger-soft);
 }
 
 .cc-input-error:focus {

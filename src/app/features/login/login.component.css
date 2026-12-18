@@ -123,12 +123,22 @@
 }
 
 .login-panel {
+  position: relative;
   padding: 2.5rem;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1rem;
   background: transparent;
   width: 100%;
+}
+
+.login-theme-toggle {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.75rem;
+  z-index: 3;
 }
 
 .login-form-card {
@@ -188,6 +198,37 @@
   width: 100%;
   padding: 0.82rem;
   margin-top: 0.4rem;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.link-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--cc-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.link-right {
+  align-self: flex-end;
+  margin-top: 0.2rem;
+}
+
+.link-center {
+  align-self: center;
+  margin-top: 0.25rem;
 }
 
 @keyframes flotarSuave {

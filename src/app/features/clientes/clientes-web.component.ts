@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ComercioService } from '../../core/comercio.service';
 import { ClienteComercioWeb } from '../../core/models';
+import { RefrescoVivoService } from '../../core/refresco-vivo.service';
 import { ToastService } from '../../core/toast.service';
 import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
 import { ConfirmacionModalComponent } from '../../shared/confirmacion-modal/confirmacion-modal.component';
@@ -18,6 +19,8 @@ import { ConfirmacionModalComponent } from '../../shared/confirmacion-modal/conf
 export class ClientesWebComponent implements OnInit {
   private readonly comercioService = inject(ComercioService);
   private readonly toastService = inject(ToastService);
+  private readonly refrescoVivo = inject(RefrescoVivoService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly clientes = signal<ClienteComercioWeb[]>([]);
   readonly cargando = signal(true);
@@ -82,6 +85,10 @@ export class ClientesWebComponent implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
+    this.refrescoVivo.registrar(this.destroyRef, async () => {
+      if (this.modalAbierto()) return;
+      this.clientes.set(await this.comercioService.listarClientes());
+    });
     await this.cargar();
   }
 
