@@ -45,6 +45,10 @@
           <strong class="hero-kpi-value">{{ resumen().conImagen }}</strong>
         </div>
         <div class="hero-kpi">
+          <span class="hero-kpi-label">Stock bajo / agotado</span>
+          <strong class="hero-kpi-value">{{ resumen().stockBajo }}</strong>
+        </div>
+        <div class="hero-kpi">
           <span class="hero-kpi-label">Inactivos</span>
           <strong class="hero-kpi-value">{{ resumen().inactivos }}</strong>
         </div>
@@ -119,6 +123,7 @@
                 <th>Producto</th>
                 <th>Categoría</th>
                 <th>Precio</th>
+                <th>Stock</th>
                 <th>Estado</th>
                 <th class="col-actions">Acciones</th>
               </tr>
@@ -129,11 +134,19 @@
                   <td>
                     <div class="thumb-cell">
                       @if (producto.imagen_url) {
-                        <img
-                          [src]="producto.imagen_url"
-                          [alt]="producto.nombre"
-                          class="thumb-img"
-                        />
+                        <button
+                          type="button"
+                          class="thumb-btn"
+                          title="Ver foto completa"
+                          [attr.aria-label]="'Ver foto de ' + producto.nombre"
+                          (click)="abrirImagenAmpliada(producto.nombre, producto.imagen_url)"
+                        >
+                          <img
+                            [src]="producto.imagen_url"
+                            [alt]="producto.nombre"
+                            class="thumb-img"
+                          />
+                        </button>
                       } @else {
                         <div class="thumb-placeholder">Sin foto</div>
                       }
@@ -162,6 +175,33 @@
                   <td class="cell-name">{{ producto.nombre }}</td>
                   <td class="cell-muted">{{ producto.categoria || '—' }}</td>
                   <td class="cell-price">{{ formatearPrecio(producto.precio) }}</td>
+                  <td>
+                    <div class="stock-cell">
+                      @switch (estadoStock(producto)) {
+                        @case ('sin_control') {
+                          <span class="cc-badge cc-badge-muted">Sin control</span>
+                        }
+                        @case ('agotado') {
+                          <span class="cc-badge stock-badge-danger">Agotado (0)</span>
+                        }
+                        @case ('bajo') {
+                          <span class="cc-badge stock-badge-warn">Bajo ({{ producto.stock }})</span>
+                        }
+                        @default {
+                          <span class="cc-badge cc-badge-success">{{ producto.stock }} disp.</span>
+                        }
+                      }
+                      @if (producto.stock !== null) {
+                        <button
+                          type="button"
+                          class="cc-btn cc-btn-secondary cc-btn-sm"
+                          (click)="abrirReponer(producto)"
+                        >
+                          + Reponer
+                        </button>
+                      }
+                    </div>
+                  </td>
                   <td>
                     <span
                       class="cc-badge"
@@ -284,6 +324,98 @@
           }
         </div>
 
+        <label class="checkbox-row">
+          <input
+            type="checkbox"
+            name="prodControlarStock"
+            [ngModel]="formControlarStock()"
+            (ngModelChange)="formControlarStock.set($event)"
+          />
+          <span>Controlar stock (inventario)</span>
+        </label>
+
+        @if (formControlarStock()) {
+          <div class="stock-inputs">
+            <div class="field">
+              <label for="prod-stock">Stock actual</label>
+              <input
+                id="prod-stock"
+                name="prodStock"
+                type="number"
+                min="0"
+                step="1"
+                class="cc-input"
+                [class.cc-input-error]="errorStock() !== null"
+                placeholder="Ej. 20"
+                [ngModel]="formStock()"
+                (ngModelChange)="formStock.set($event)"
+                (blur)="stockTocado.set(true)"
+              />
+              @if (errorStock(); as errStock) {
+                <span class="cc-field-error">{{ errStock }}</span>
+              }
+            </div>
+            <div class="field">
+              <label for="prod-stock-min">Stock mínimo (opcional)</label>
+              <input
+                id="prod-stock-min"
+                name="prodStockMin"
+                type="number"
+                min="0"
+                step="1"
+                class="cc-input"
+                [class.cc-input-error]="errorStockMinimo() !== null"
+                placeholder="Ej. 5"
+                [ngModel]="formStockMinimo()"
+                (ngModelChange)="formStockMinimo.set($event)"
+                (blur)="stockMinimoTocado.set(true)"
+              />
+              @if (errorStockMinimo(); as errMin) {
+                <span class="cc-field-error">{{ errMin }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="field">
+          <div class="field-top">
+            <label>Imagen referencial (opcional)</label>
+            <span class="cc-field-hint">PNG, JPEG o WebP · máx. 2 MB</span>
+          </div>
+          <div class="modal-img-row">
+            @if (formImagenArchivo(); as nuevaImg) {
+              <img [src]="nuevaImg.dataUrl" alt="Vista previa" class="thumb-img" />
+            } @else if (productoEditando()?.imagen_url; as imgActual) {
+              <img [src]="imgActual" [alt]="productoEditando()?.nombre ?? 'Producto'" class="thumb-img" />
+            } @else {
+              <div class="thumb-placeholder">Sin foto</div>
+            }
+            <label class="cc-btn cc-btn-secondary cc-btn-sm upload-label">
+              {{ formImagenArchivo() || productoEditando()?.imagen_url ? 'Cambiar imagen' : 'Seleccionar imagen' }}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                [disabled]="guardandoProducto()"
+                (change)="onSeleccionarImagenModal($event)"
+              />
+            </label>
+            @if (formImagenArchivo()) {
+              <button
+                type="button"
+                class="cc-btn cc-btn-secondary cc-btn-sm"
+                [disabled]="guardandoProducto()"
+                (click)="limpiarImagenModal()"
+              >
+                Quitar selección
+              </button>
+            }
+          </div>
+          @if (formImagenError(); as errImg) {
+            <span class="cc-field-error">{{ errImg }}</span>
+          }
+        </div>
+
         @if (productoEditando()) {
           <label class="checkbox-row">
             <input
@@ -314,6 +446,72 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+}
+
+@if (productoReponer(); as prodRep) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2>Reponer stock</h2>
+        <span class="cc-field-hint">
+          {{ prodRep.nombre }} · Stock actual: {{ prodRep.stock ?? 0 }}
+        </span>
+      </div>
+      <form class="modal-form" (ngSubmit)="confirmarReponer()" novalidate>
+        <div class="field">
+          <label for="rep-cantidad">Unidades a sumar</label>
+          <input
+            id="rep-cantidad"
+            name="repCantidad"
+            type="number"
+            min="1"
+            step="1"
+            class="cc-input"
+            [ngModel]="cantidadReponer()"
+            (ngModelChange)="cantidadReponer.set($event)"
+          />
+        </div>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="cc-btn cc-btn-secondary"
+            [disabled]="reponiendo()"
+            (click)="cerrarReponer()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="cc-btn cc-btn-primary"
+            [disabled]="reponiendo() || +cantidadReponer() < 1"
+          >
+            {{ reponiendo() ? 'Guardando...' : 'Confirmar reposición' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (imagenAmpliada(); as imgVista) {
+  <div class="modal-backdrop" (click)="cerrarImagenAmpliada()">
+    <div
+      class="cc-card modal-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-head">
+        <h2>{{ imgVista.nombre }}</h2>
+      </div>
+      <img [src]="imgVista.url" [alt]="imgVista.nombre" class="foto-modal-img" />
+      <div class="modal-actions">
+        <button type="button" class="cc-btn cc-btn-primary" (click)="cerrarImagenAmpliada()">
+          Cerrar
+        </button>
+      </div>
     </div>
   </div>
 }
@@ -372,17 +570,6 @@
     </div>
   </div>
 }
-
-<app-confirmacion-modal
-  [visible]="confirmacion() !== null"
-  [titulo]="confirmacion()?.titulo ?? ''"
-  [mensaje]="confirmacion()?.mensaje ?? ''"
-  [textoConfirmar]="confirmacion()?.textoConfirmar ?? 'Confirmar'"
-  [peligroso]="confirmacion()?.peligroso ?? false"
-  [procesando]="procesandoConfirmacion()"
-  (confirmar)="ejecutarConfirmacion()"
-  (cancelar)="cancelarConfirmacion()"
-/>
 
 @if (productoAEliminar(); as porEliminar) {
   <div class="modal-backdrop">

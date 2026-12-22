@@ -12,6 +12,7 @@ import { CatalogoService } from './catalogo.service';
 
 const MAX_BYTES_IMAGEN = 2 * 1024 * 1024;
 const PRECIO_REGEX = /^\d+([.,]\d{1,2})?$/;
+const ENTERO_REGEX = /^\d+$/;
 type MimeImagenPermitido = 'image/jpeg' | 'image/png' | 'image/webp';
 const MIMES_PERMITIDOS = new Set<string>(['image/jpeg', 'image/png', 'image/webp']);
 
@@ -45,9 +46,25 @@ export class CatalogoComponent implements OnInit {
   readonly formPrecioDolares = signal('');
   readonly formCategoria = signal('');
   readonly formActivo = signal(true);
+  readonly formControlarStock = signal(false);
+  readonly formStock = signal('0');
+  readonly formStockMinimo = signal('');
+  readonly formImagenArchivo = signal<{
+    mimeType: MimeImagenPermitido;
+    dataUrl: string;
+    nombre: string;
+  } | null>(null);
+  readonly formImagenError = signal<string | null>(null);
   readonly nombreTocado = signal(false);
   readonly precioTocado = signal(false);
   readonly categoriaTocada = signal(false);
+  readonly stockTocado = signal(false);
+  readonly stockMinimoTocado = signal(false);
+
+  readonly productoReponer = signal<ProductoCatalogo | null>(null);
+  readonly cantidadReponer = signal('1');
+  readonly reponiendo = signal(false);
+  readonly imagenAmpliada = signal<{ nombre: string; url: string } | null>(null);
 
   readonly modalImportarAbierto = signal(false);
   readonly importando = signal(false);
@@ -95,6 +112,21 @@ export class CatalogoComponent implements OnInit {
     return null;
   });
 
+  readonly errorStock = computed(() => {
+    if (!this.formControlarStock() || !this.stockTocado()) return null;
+    const texto = String(this.formStock() ?? '').trim();
+    if (!ENTERO_REGEX.test(texto)) return 'Ingresa un número entero mayor o igual a 0.';
+    return null;
+  });
+
+  readonly errorStockMinimo = computed(() => {
+    if (!this.formControlarStock() || !this.stockMinimoTocado()) return null;
+    const texto = String(this.formStockMinimo() ?? '').trim();
+    if (!texto) return null;
+    if (!ENTERO_REGEX.test(texto)) return 'Ingresa un número entero mayor o igual a 0.';
+    return null;
+  });
+
   readonly formularioProductoValido = computed(() => {
     const nombre = this.formNombre().trim();
     const precioTxt = this.formPrecioDolares().trim();
@@ -104,6 +136,11 @@ export class CatalogoComponent implements OnInit {
     const centavos = Math.round(Number(precioTxt.replace(',', '.')) * 100);
     if (!Number.isSafeInteger(centavos) || centavos <= 0) return false;
     if (cat.length > 80) return false;
+    if (this.formControlarStock()) {
+      if (!ENTERO_REGEX.test(String(this.formStock() ?? '').trim())) return false;
+      const minTxt = String(this.formStockMinimo() ?? '').trim();
+      if (minTxt && !ENTERO_REGEX.test(minTxt)) return false;
+    }
     return true;
   });
 
@@ -168,11 +205,17 @@ export class CatalogoComponent implements OnInit {
     const lista = this.productos();
     const activos = lista.filter((p) => p.activo).length;
     const conImagen = lista.filter((p) => Boolean(p.imagen_url)).length;
+    const stockBajo = lista.filter(
+      (p) =>
+        p.stock !== null &&
+        (p.stock === 0 || (p.stock_minimo !== null && p.stock <= p.stock_minimo)),
+    ).length;
     return {
       total: lista.length,
       activos,
       inactivos: lista.length - activos,
       conImagen,
+      stockBajo,
     };
   });
 
@@ -207,9 +250,16 @@ export class CatalogoComponent implements OnInit {
     this.formPrecioDolares.set('');
     this.formCategoria.set('');
     this.formActivo.set(true);
+    this.formControlarStock.set(false);
+    this.formStock.set('0');
+    this.formStockMinimo.set('');
     this.nombreTocado.set(false);
     this.precioTocado.set(false);
     this.categoriaTocada.set(false);
+    this.stockTocado.set(false);
+    this.stockMinimoTocado.set(false);
+    this.formImagenArchivo.set(null);
+    this.formImagenError.set(null);
     this.formError.set(null);
     this.modalProductoAbierto.set(true);
   }
@@ -220,9 +270,16 @@ export class CatalogoComponent implements OnInit {
     this.formPrecioDolares.set((Number(producto.precio) / 100).toFixed(2));
     this.formCategoria.set(producto.categoria ?? '');
     this.formActivo.set(producto.activo);
+    this.formControlarStock.set(producto.stock !== null);
+    this.formStock.set(producto.stock !== null ? String(producto.stock) : '0');
+    this.formStockMinimo.set(producto.stock_minimo !== null ? String(producto.stock_minimo) : '');
     this.nombreTocado.set(false);
     this.precioTocado.set(false);
     this.categoriaTocada.set(false);
+    this.stockTocado.set(false);
+    this.stockMinimoTocado.set(false);
+    this.formImagenArchivo.set(null);
+    this.formImagenError.set(null);
     this.formError.set(null);
     this.modalProductoAbierto.set(true);
   }
@@ -236,6 +293,8 @@ export class CatalogoComponent implements OnInit {
     this.nombreTocado.set(true);
     this.precioTocado.set(true);
     this.categoriaTocada.set(true);
+    this.stockTocado.set(true);
+    this.stockMinimoTocado.set(true);
     this.formError.set(null);
 
     if (!this.formularioProductoValido()) {
@@ -260,28 +319,75 @@ export class CatalogoComponent implements OnInit {
     const nombre = this.formNombre().trim();
     const precioCentavos = Math.round(Number(this.formPrecioDolares().trim().replace(',', '.')) * 100);
     const categoria = this.formCategoria().trim() || null;
+    const stock = this.formControlarStock() ? Number(String(this.formStock() ?? '').trim()) : null;
+    const stockMinimoTxt = String(this.formStockMinimo() ?? '').trim();
+    const stock_minimo =
+      this.formControlarStock() && stockMinimoTxt !== '' ? Number(stockMinimoTxt) : null;
+    const imagenPendiente = this.formImagenArchivo();
 
     this.guardandoProducto.set(true);
     try {
       const editando = this.productoEditando();
       if (editando) {
-        const actualizado = await this.catalogoService.editar(editando.id, {
+        let actualizado = await this.catalogoService.editar(editando.id, {
           nombre,
           precio: precioCentavos,
           categoria,
           activo: this.formActivo(),
+          stock,
+          stock_minimo,
         });
+        if (imagenPendiente) {
+          try {
+            actualizado = await this.catalogoService.subirImagen(
+              actualizado.id,
+              imagenPendiente.mimeType,
+              imagenPendiente.dataUrl,
+            );
+          } catch (errImg) {
+            this.productos.update((lista) =>
+              lista.map((p) => (p.id === actualizado.id ? actualizado : p)),
+            );
+            this.modalProductoAbierto.set(false);
+            this.toastService.exito(
+              `Producto "${actualizado.nombre}" actualizado, pero no se pudo subir la imagen: ${this.extraerMensajeError(errImg, 'error al subir')}`,
+              'Catálogo',
+            );
+            return;
+          }
+        }
         this.productos.update((lista) =>
           lista.map((p) => (p.id === actualizado.id ? actualizado : p)),
         );
         this.toastService.exito(`Producto "${actualizado.nombre}" actualizado.`, 'Catálogo');
       } else {
-        const creado = await this.catalogoService.crear({
+        let creado = await this.catalogoService.crear({
           nombre,
           precio: precioCentavos,
           categoria,
+          stock,
+          stock_minimo,
         });
         this.productos.update((lista) => [creado, ...lista]);
+        if (imagenPendiente) {
+          try {
+            creado = await this.catalogoService.subirImagen(
+              creado.id,
+              imagenPendiente.mimeType,
+              imagenPendiente.dataUrl,
+            );
+            this.productos.update((lista) =>
+              lista.map((p) => (p.id === creado.id ? creado : p)),
+            );
+          } catch (errImg) {
+            this.modalProductoAbierto.set(false);
+            this.toastService.exito(
+              `Producto "${creado.nombre}" creado, pero no se pudo subir la imagen: ${this.extraerMensajeError(errImg, 'error al subir')}`,
+              'Catálogo',
+            );
+            return;
+          }
+        }
         this.toastService.exito(`Producto "${creado.nombre}" agregado al catálogo.`, 'Catálogo');
       }
       this.modalProductoAbierto.set(false);
@@ -289,6 +395,58 @@ export class CatalogoComponent implements OnInit {
       this.formError.set(this.extraerMensajeError(err, 'No se pudo guardar el producto.'));
     } finally {
       this.guardandoProducto.set(false);
+    }
+  }
+
+  estadoStock(producto: ProductoCatalogo): 'sin_control' | 'agotado' | 'bajo' | 'normal' {
+    if (producto.stock === null) return 'sin_control';
+    if (producto.stock <= 0) return 'agotado';
+    if (producto.stock_minimo !== null && producto.stock <= producto.stock_minimo) return 'bajo';
+    return 'normal';
+  }
+
+  abrirReponer(producto: ProductoCatalogo): void {
+    this.productoReponer.set(producto);
+    this.cantidadReponer.set('1');
+    this.error.set(null);
+  }
+
+  cerrarReponer(): void {
+    if (this.reponiendo()) return;
+    this.productoReponer.set(null);
+  }
+
+  abrirImagenAmpliada(nombre: string, url: string): void {
+    this.imagenAmpliada.set({ nombre, url });
+  }
+
+  cerrarImagenAmpliada(): void {
+    this.imagenAmpliada.set(null);
+  }
+
+  async confirmarReponer(): Promise<void> {
+    const producto = this.productoReponer();
+    if (!producto) return;
+    const cantidad = Number(String(this.cantidadReponer() ?? '').trim());
+    if (!Number.isInteger(cantidad) || cantidad <= 0) return;
+
+    this.reponiendo.set(true);
+    this.error.set(null);
+    try {
+      const nuevoStock = (producto.stock ?? 0) + cantidad;
+      const actualizado = await this.catalogoService.editar(producto.id, { stock: nuevoStock });
+      this.productos.update((lista) =>
+        lista.map((p) => (p.id === actualizado.id ? actualizado : p)),
+      );
+      this.toastService.exito(
+        `Stock de "${actualizado.nombre}" actualizado a ${actualizado.stock ?? 0} unidades.`,
+        'Stock repuesto',
+      );
+      this.productoReponer.set(null);
+    } catch (err) {
+      this.error.set(this.extraerMensajeError(err, 'No se pudo reponer el stock.'));
+    } finally {
+      this.reponiendo.set(false);
     }
   }
 
@@ -354,6 +512,45 @@ export class CatalogoComponent implements OnInit {
     }
   }
 
+  private async validarYLeerImagen(
+    archivo: File,
+  ): Promise<{ mimeType: MimeImagenPermitido; dataUrl: string; nombre: string }> {
+    if (!MIMES_PERMITIDOS.has(archivo.type)) {
+      throw new Error('Formato no permitido. Usa una imagen PNG, JPEG o WebP.');
+    }
+    if (archivo.size > MAX_BYTES_IMAGEN) {
+      throw new Error('La imagen supera el máximo permitido de 2 MB.');
+    }
+    const dataUrl = await this.leerArchivoComoDataUrl(archivo);
+    return {
+      mimeType: archivo.type as MimeImagenPermitido,
+      dataUrl,
+      nombre: archivo.name,
+    };
+  }
+
+  async onSeleccionarImagenModal(evento: Event): Promise<void> {
+    const input = evento.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    if (!archivo) return;
+
+    this.formImagenError.set(null);
+    try {
+      const leida = await this.validarYLeerImagen(archivo);
+      this.formImagenArchivo.set(leida);
+    } catch (err) {
+      this.formImagenError.set(
+        err instanceof Error ? err.message : 'No se pudo cargar la imagen seleccionada.',
+      );
+    }
+  }
+
+  limpiarImagenModal(): void {
+    this.formImagenArchivo.set(null);
+    this.formImagenError.set(null);
+  }
+
   async onSeleccionarImagen(producto: ProductoCatalogo, evento: Event): Promise<void> {
     const input = evento.target as HTMLInputElement;
     const archivo = input.files?.[0];
@@ -361,22 +558,12 @@ export class CatalogoComponent implements OnInit {
     if (!archivo) return;
 
     this.error.set(null);
-
-    if (!MIMES_PERMITIDOS.has(archivo.type)) {
-      this.error.set('Formato no permitido. Usa una imagen PNG, JPEG o WebP.');
-      return;
-    }
-    if (archivo.size > MAX_BYTES_IMAGEN) {
-      this.error.set('La imagen supera el máximo permitido de 2 MB.');
-      return;
-    }
-
     this.subiendoImagenId.set(producto.id);
     try {
-      const dataUrl = await this.leerArchivoComoDataUrl(archivo);
+      const { mimeType, dataUrl } = await this.validarYLeerImagen(archivo);
       const actualizado = await this.catalogoService.subirImagen(
         producto.id,
-        archivo.type as MimeImagenPermitido,
+        mimeType,
         dataUrl,
       );
       this.productos.update((lista) =>
@@ -384,7 +571,11 @@ export class CatalogoComponent implements OnInit {
       );
       this.toastService.exito(`Imagen de "${actualizado.nombre}" subida a Cloudflare R2.`, 'Imagen actualizada');
     } catch (err) {
-      this.error.set(this.extraerMensajeError(err, 'No se pudo subir la imagen.'));
+      this.error.set(
+        err instanceof Error && !('status' in err)
+          ? err.message
+          : this.extraerMensajeError(err, 'No se pudo subir la imagen.'),
+      );
     } finally {
       this.subiendoImagenId.set(null);
     }
