@@ -20,6 +20,8 @@ export interface ProductoCatalogo {
   categoria: string | null;
   activo: boolean;
   imagen_url: string | null;
+  stock: number | null;
+  stock_minimo: number | null;
   actualizado_en: string;
 }
 
@@ -27,6 +29,8 @@ export interface ProductoCrearPayload {
   nombre: string;
   precio: number;
   categoria?: string | null;
+  stock?: number | null;
+  stock_minimo?: number | null;
 }
 
 export interface ProductoEditarPayload {
@@ -34,6 +38,8 @@ export interface ProductoEditarPayload {
   precio?: number;
   categoria?: string | null;
   activo?: boolean;
+  stock?: number | null;
+  stock_minimo?: number | null;
 }
 
 export interface ResultadoImportacionProductos {
