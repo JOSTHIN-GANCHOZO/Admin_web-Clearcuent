@@ -172,9 +172,22 @@
                       }
                     </div>
                   </td>
-                  <td class="cell-name">{{ producto.nombre }}</td>
+                  <td>
+                    <div class="cell-name">{{ producto.nombre }}</div>
+                    @if (producto.codigo) {
+                      <span class="code-pill">{{ producto.codigo }}</span>
+                    }
+                  </td>
                   <td class="cell-muted">{{ producto.categoria || '—' }}</td>
-                  <td class="cell-price">{{ formatearPrecio(producto.precio) }}</td>
+                  <td>
+                    <div class="cell-price">{{ formatearPrecio(producto.precio) }}</div>
+                    @if (producto.precio_costo !== null && producto.precio_costo !== undefined) {
+                      <div class="price-sub">
+                        Importe: {{ formatearPrecio(producto.precio_costo) }} · Ganancia:
+                        {{ formatearPrecio(producto.precio - producto.precio_costo) }}
+                      </div>
+                    }
+                  </td>
                   <td>
                     <div class="stock-cell">
                       @switch (estadoStock(producto)) {
@@ -261,6 +274,28 @@
       <form class="modal-form" (ngSubmit)="guardarProducto()" novalidate>
         <div class="field">
           <div class="field-top">
+            <label for="prod-codigo">Código / SKU (opcional)</label>
+            <span class="cc-field-hint">{{ formCodigo().trim().length }}/60</span>
+          </div>
+          <input
+            id="prod-codigo"
+            name="prodCodigo"
+            type="text"
+            maxlength="60"
+            class="cc-input"
+            [class.cc-input-error]="errorCodigo() !== null"
+            placeholder="Ej. CAM-001"
+            [ngModel]="formCodigo()"
+            (ngModelChange)="formCodigo.set($event)"
+            (blur)="codigoTocado.set(true)"
+          />
+          @if (errorCodigo(); as errCod) {
+            <span class="cc-field-error">{{ errCod }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <div class="field-top">
             <label for="prod-nombre">Nombre del producto</label>
             <span class="cc-field-hint">{{ formNombre().trim().length }}/120</span>
           </div>
@@ -282,25 +317,53 @@
           }
         </div>
 
-        <div class="field">
-          <label for="prod-precio">Precio unitario (USD)</label>
-          <input
-            id="prod-precio"
-            name="prodPrecio"
-            type="text"
-            inputmode="decimal"
-            class="cc-input"
-            [class.cc-input-error]="errorPrecio() !== null"
-            placeholder="0.00"
-            [ngModel]="formPrecioDolares()"
-            (ngModelChange)="formPrecioDolares.set($event); alCambiarNombreOPrecio()"
-            (blur)="precioTocado.set(true)"
-            required
-          />
-          @if (errorPrecio(); as errPrecio) {
-            <span class="cc-field-error">{{ errPrecio }}</span>
-          }
+        <div class="price-grid">
+          <div class="field">
+            <label for="prod-costo">Precio de importe (opcional)</label>
+            <input
+              id="prod-costo"
+              name="prodCosto"
+              type="text"
+              inputmode="decimal"
+              class="cc-input"
+              [class.cc-input-error]="errorPrecioCosto() !== null"
+              placeholder="0.00"
+              [ngModel]="formPrecioCostoDolares()"
+              (ngModelChange)="formPrecioCostoDolares.set($event)"
+              (blur)="precioCostoTocado.set(true)"
+            />
+            @if (errorPrecioCosto(); as errCosto) {
+              <span class="cc-field-error">{{ errCosto }}</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="prod-precio">Precio venta al público (USD)</label>
+            <input
+              id="prod-precio"
+              name="prodPrecio"
+              type="text"
+              inputmode="decimal"
+              class="cc-input"
+              [class.cc-input-error]="errorPrecio() !== null"
+              placeholder="0.00"
+              [ngModel]="formPrecioDolares()"
+              (ngModelChange)="formPrecioDolares.set($event); alCambiarNombreOPrecio()"
+              (blur)="precioTocado.set(true)"
+              required
+            />
+            @if (errorPrecio(); as errPrecio) {
+              <span class="cc-field-error">{{ errPrecio }}</span>
+            }
+          </div>
         </div>
+
+        @if (margenFormulario(); as margen) {
+          <div class="margin-pill" [class.margin-pill-neg]="margen.ganancia < 0">
+            Ganancia estimada:
+            <strong>{{ formatearPrecio(margen.ganancia) }} ({{ margen.porcentaje }}%)</strong>
+          </div>
+        }
 
         <div class="field">
           <div class="field-top">

@@ -15,8 +15,10 @@ export interface SesionWeb {
 
 export interface ProductoCatalogo {
   id: string;
+  codigo: string | null;
   nombre: string;
   precio: number;
+  precio_costo: number | null;
   categoria: string | null;
   activo: boolean;
   imagen_url: string | null;
@@ -26,16 +28,20 @@ export interface ProductoCatalogo {
 }
 
 export interface ProductoCrearPayload {
+  codigo?: string | null;
   nombre: string;
   precio: number;
+  precio_costo?: number | null;
   categoria?: string | null;
   stock?: number | null;
   stock_minimo?: number | null;
 }
 
 export interface ProductoEditarPayload {
+  codigo?: string | null;
   nombre?: string;
   precio?: number;
+  precio_costo?: number | null;
   categoria?: string | null;
   activo?: boolean;
   stock?: number | null;
@@ -68,6 +74,8 @@ export interface ResumenComercioWeb {
   proximasCuotas: CuotaProximaResumen[];
 }
 
+export type ComportamientoPagoCliente = 'puntual' | 'con_atrasos' | 'moroso' | 'sin_creditos';
+
 export interface ClienteComercioWeb {
   id: string;
   nombre: string;
@@ -75,6 +83,8 @@ export interface ClienteComercioWeb {
   direccion: string | null;
   notas: string | null;
   recordatoriosActivos: boolean;
+  limiteCredito: number | null;
+  comportamientoPago?: ComportamientoPagoCliente;
   saldoPendiente: number;
   creditosActivos: number;
   actualizadoEn: string;
