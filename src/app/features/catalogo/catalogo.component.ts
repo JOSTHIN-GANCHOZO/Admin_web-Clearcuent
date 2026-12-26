@@ -75,6 +75,10 @@ export class CatalogoComponent implements OnInit {
   readonly productoAEliminar = signal<ProductoCatalogo | null>(null);
   readonly eliminando = signal(false);
   readonly subiendoImagenId = signal<string | null>(null);
+  readonly duplicadoDetectado = signal<{
+    coincidencias: ProductoCatalogo[];
+    precioNuevoCentavos: number;
+  } | null>(null);
   readonly confirmacion = signal<{
     titulo: string;
     mensaje: string;
@@ -261,10 +265,12 @@ export class CatalogoComponent implements OnInit {
     this.formImagenArchivo.set(null);
     this.formImagenError.set(null);
     this.formError.set(null);
+    this.duplicadoDetectado.set(null);
     this.modalProductoAbierto.set(true);
   }
 
   abrirEditarProducto(producto: ProductoCatalogo): void {
+    this.duplicadoDetectado.set(null);
     this.productoEditando.set(producto);
     this.formNombre.set(producto.nombre);
     this.formPrecioDolares.set((Number(producto.precio) / 100).toFixed(2));
@@ -286,7 +292,50 @@ export class CatalogoComponent implements OnInit {
 
   cerrarModalProducto(): void {
     if (this.guardandoProducto()) return;
+    this.duplicadoDetectado.set(null);
     this.modalProductoAbierto.set(false);
+  }
+
+  private normalizarNombre(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toLowerCase();
+  }
+
+  alCambiarNombreOPrecio(): void {
+    if (this.duplicadoDetectado()) {
+      this.duplicadoDetectado.set(null);
+    }
+  }
+
+  editarProductoExistente(existente: ProductoCatalogo): void {
+    this.productoEditando.set(existente);
+    if (!this.formCategoria().trim() && existente.categoria) {
+      this.formCategoria.set(existente.categoria);
+    }
+    if (!this.formControlarStock() && existente.stock !== null) {
+      this.formControlarStock.set(true);
+      this.formStock.set(String(existente.stock));
+      this.formStockMinimo.set(existente.stock_minimo !== null ? String(existente.stock_minimo) : '');
+    }
+    this.duplicadoDetectado.set(null);
+    this.toastService.exito(`Editando "${existente.nombre}". Revisa los datos y guarda los cambios.`, 'Catálogo');
+  }
+
+  continuarCrearDuplicado(): void {
+    this.duplicadoDetectado.set(null);
+    const nombre = this.formNombre().trim();
+    const precioTxt = this.formPrecioDolares().trim();
+    this.confirmacion.set({
+      titulo: 'Confirmar nuevo producto',
+      mensaje: `¿Agregar "${nombre}" al catálogo por $${precioTxt}?`,
+      textoConfirmar: 'Sí, agregar',
+      peligroso: false,
+      accion: () => this.ejecutarGuardarProducto(),
+    });
   }
 
   async guardarProducto(): Promise<void> {
@@ -304,6 +353,18 @@ export class CatalogoComponent implements OnInit {
     const nombre = this.formNombre().trim();
     const precioTxt = this.formPrecioDolares().trim();
     const editando = this.productoEditando();
+    if (!editando) {
+      const clave = this.normalizarNombre(nombre);
+      const coincidencias = this.productos().filter((p) => this.normalizarNombre(p.nombre) === clave);
+      if (coincidencias.length > 0) {
+        const precioCentavos = Math.round(Number(precioTxt.replace(',', '.')) * 100);
+        this.duplicadoDetectado.set({
+          coincidencias,
+          precioNuevoCentavos: precioCentavos,
+        });
+        return;
+      }
+    }
     this.confirmacion.set({
       titulo: editando ? 'Confirmar edición' : 'Confirmar nuevo producto',
       mensaje: editando

@@ -124,6 +124,7 @@ export interface DetalleVentaComercioWeb {
     tipo: string;
     estado: string;
     codigoComprobante: string | null;
+    comprobanteImagenUrl: string | null;
   }[];
 }
 

@@ -2,8 +2,8 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(10, 23, 17, 0.52);
-  backdrop-filter: blur(4px);
+  background: rgba(6, 20, 15, 0.56);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -13,34 +13,41 @@
 .confirm-card {
   width: 100%;
   max-width: 420px;
-  padding: 1.6rem;
+  padding: 1.75rem;
+  border-radius: 26px;
+  background: var(--cc-surface);
+  box-shadow: 0 32px 80px rgba(5, 36, 26, 0.34);
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.9rem;
+  animation: ccModalEntrada 0.2s ease-out;
 }
 
 .confirm-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   background: var(--cc-primary-soft);
   color: var(--cc-primary-hover);
+  box-shadow: 0 0 0 4px rgba(41, 201, 137, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
 }
 
 .confirm-icon-danger {
   background: var(--cc-danger-soft);
   color: var(--cc-danger);
+  box-shadow: 0 0 0 4px rgba(214, 69, 69, 0.12);
 }
 
 .confirm-card h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.22rem;
   font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .confirm-card p {

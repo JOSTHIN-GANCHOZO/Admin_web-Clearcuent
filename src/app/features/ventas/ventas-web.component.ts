@@ -27,6 +27,7 @@ export class VentasWebComponent implements OnInit {
 
   readonly detalle = signal<DetalleVentaComercioWeb | null>(null);
   readonly cargandoDetalle = signal(false);
+  readonly comprobanteAmpliado = signal<{ titulo: string; url: string } | null>(null);
 
   readonly ventasFiltradas = computed(() => {
     const q = this.busqueda().trim().toLowerCase();
@@ -89,6 +90,19 @@ export class VentasWebComponent implements OnInit {
 
   cerrarDetalle(): void {
     this.detalle.set(null);
+    this.comprobanteAmpliado.set(null);
+  }
+
+  verComprobante(abono: DetalleVentaComercioWeb['abonos'][number]): void {
+    if (!abono.comprobanteImagenUrl) return;
+    this.comprobanteAmpliado.set({
+      titulo: `Comprobante · ${abono.fecha} (${this.dinero(abono.monto)})`,
+      url: abono.comprobanteImagenUrl,
+    });
+  }
+
+  cerrarComprobante(): void {
+    this.comprobanteAmpliado.set(null);
   }
 
   dinero(centavos: number): string {

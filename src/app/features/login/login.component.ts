@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
 import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
+import { SinAutocompletadoInicialDirective } from '../../shared/directives/sin-autocompletado-inicial.directive';
 import { TemaBotonComponent } from '../../shared/tema-boton/tema-boton.component';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,7 +16,7 @@ type ModoLogin = 'login' | 'solicitar' | 'codigo' | 'nueva';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, CargaPantallaComponent, TemaBotonComponent],
+  imports: [FormsModule, CargaPantallaComponent, TemaBotonComponent, SinAutocompletadoInicialDirective],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
@@ -28,6 +29,7 @@ export class LoginComponent {
   readonly modo = signal<ModoLogin>('login');
   readonly correo = signal('');
   readonly contrasena = signal('');
+  readonly mostrarContrasena = signal(false);
   readonly correoTocado = signal(false);
   readonly contrasenaTocada = signal(false);
   readonly cargando = signal(false);
@@ -35,6 +37,9 @@ export class LoginComponent {
   readonly aviso = signal<string | null>(null);
 
   readonly codigo = signal('');
+  readonly digitosCodigo = computed(() =>
+    Array.from({ length: 6 }, (_, i) => this.codigo()[i] ?? ''),
+  );
   readonly nuevaContrasena = signal('');
   readonly confirmarContrasena = signal('');
   readonly recuperacionTocada = signal(false);
@@ -74,6 +79,17 @@ export class LoginComponent {
     return null;
   });
 
+  readonly requisitosNuevaClave = computed(() => {
+    const v = this.nuevaContrasena();
+    return [
+      { etiqueta: 'Mínimo 10 caracteres', cumplido: v.length >= 10 },
+      { etiqueta: 'Al menos una letra mayúscula (A-Z)', cumplido: /[A-Z]/.test(v) },
+      { etiqueta: 'Al menos una letra minúscula (a-z)', cumplido: /[a-z]/.test(v) },
+      { etiqueta: 'Al menos un número (0-9)', cumplido: /\d/.test(v) },
+      { etiqueta: 'Al menos un símbolo (!@#$...)', cumplido: /[^A-Za-z0-9\s]/.test(v) },
+    ];
+  });
+
   readonly errorConfirmarClave = computed(() => {
     if (!this.recuperacionTocada()) return null;
     return this.confirmarContrasena() === this.nuevaContrasena()
@@ -96,6 +112,71 @@ export class LoginComponent {
     this.error.set(null);
     this.aviso.set(null);
     this.modo.set('login');
+  }
+
+  onDigitoInput(indice: number, evento: Event, contenedor: HTMLElement): void {
+    const input = evento.target as HTMLInputElement;
+    const soloDigitos = input.value.replace(/\D+/g, '');
+    const actual = Array.from({ length: 6 }, (_, i) => this.codigo()[i] ?? '');
+
+    if (soloDigitos.length > 1) {
+      for (let offset = 0; offset < soloDigitos.length && indice + offset < 6; offset += 1) {
+        actual[indice + offset] = soloDigitos[offset];
+      }
+      this.codigo.set(actual.join('').slice(0, 6));
+      const siguiente = Math.min(5, indice + soloDigitos.length - 1);
+      this.enfocarCasilla(contenedor, siguiente);
+      return;
+    }
+
+    const digito = soloDigitos.slice(-1);
+    input.value = digito;
+    actual[indice] = digito;
+    this.codigo.set(actual.join('').slice(0, 6));
+    if (digito && indice < 5) {
+      this.enfocarCasilla(contenedor, indice + 1);
+    }
+  }
+
+  onDigitoKeydown(indice: number, evento: KeyboardEvent, contenedor: HTMLElement): void {
+    if (evento.key === 'ArrowLeft' && indice > 0) {
+      evento.preventDefault();
+      this.enfocarCasilla(contenedor, indice - 1);
+      return;
+    }
+    if (evento.key === 'ArrowRight' && indice < 5) {
+      evento.preventDefault();
+      this.enfocarCasilla(contenedor, indice + 1);
+      return;
+    }
+    if (evento.key === 'Backspace') {
+      const input = evento.target as HTMLInputElement;
+      if (!input.value && indice > 0) {
+        evento.preventDefault();
+        const actual = Array.from({ length: 6 }, (_, i) => this.codigo()[i] ?? '');
+        actual[indice - 1] = '';
+        this.codigo.set(actual.join('').slice(0, 6));
+        this.enfocarCasilla(contenedor, indice - 1);
+      }
+    }
+  }
+
+  onDigitoPaste(evento: ClipboardEvent, contenedor: HTMLElement): void {
+    const texto = evento.clipboardData?.getData('text') ?? '';
+    const digitos = texto.replace(/\D+/g, '').slice(0, 6);
+    if (!digitos) return;
+    evento.preventDefault();
+    this.codigo.set(digitos);
+    this.enfocarCasilla(contenedor, Math.min(5, Math.max(0, digitos.length - 1)));
+  }
+
+  private enfocarCasilla(contenedor: HTMLElement, indice: number): void {
+    const inputs = contenedor.querySelectorAll<HTMLInputElement>('input');
+    const objetivo = inputs.item(indice);
+    if (objetivo) {
+      objetivo.focus();
+      objetivo.select();
+    }
   }
 
   async solicitarCodigo(): Promise<void> {

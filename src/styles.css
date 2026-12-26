@@ -117,13 +117,15 @@ textarea {
 }
 
 .cc-btn-primary {
-  background: var(--cc-primary);
+  background: linear-gradient(135deg, #07563d 0%, #0d9f6e 58%, #17b87a 100%);
   color: #f5fff9;
-  box-shadow: 0 4px 12px rgba(8, 122, 84, 0.22);
+  box-shadow: 0 8px 20px rgba(8, 122, 84, 0.26);
 }
 
 .cc-btn-primary:hover:not(:disabled) {
-  background: var(--cc-primary-hover);
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(8, 122, 84, 0.32);
 }
 
 .cc-btn-hero {
@@ -170,18 +172,63 @@ textarea {
   font-size: 0.8rem;
 }
 
+@property --cc-border-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes ccBordeRotativo {
+  to {
+    --cc-border-angle: 360deg;
+  }
+}
+
 .cc-card {
+  position: relative;
   background: var(--cc-surface-elevated);
   border: 1px solid var(--cc-border);
   border-radius: var(--cc-radius);
   box-shadow: var(--cc-shadow);
 }
 
+.cc-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--cc-border-angle),
+    transparent 0deg 210deg,
+    rgba(41, 201, 137, 0.22) 255deg,
+    rgba(41, 201, 137, 0.85) 305deg,
+    rgba(19, 166, 111, 0.35) 340deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: ccBordeRotativo 5.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-card::before {
+    animation: none;
+  }
+}
+
 .cc-input {
   width: 100%;
-  padding: 0.7rem 0.95rem;
+  padding: 0.72rem 1rem;
   border: 1.5px solid var(--cc-border);
-  border-radius: var(--cc-radius-sm);
+  border-radius: 14px;
   background: var(--cc-bg);
   color: var(--cc-text);
   font-size: 0.94rem;
@@ -195,7 +242,16 @@ textarea {
   outline: none;
   background: var(--cc-surface);
   border-color: var(--cc-primary);
-  box-shadow: 0 0 0 3px rgba(8, 122, 84, 0.14);
+  box-shadow: 0 0 0 4px rgba(19, 166, 111, 0.14);
+}
+
+.cc-input:-webkit-autofill,
+.cc-input:-webkit-autofill:hover,
+.cc-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--cc-surface) inset;
+  -webkit-text-fill-color: var(--cc-text);
+  caret-color: var(--cc-text);
+  transition: background-color 9999s ease-out 0s;
 }
 
 .cc-input-error {
@@ -248,6 +304,17 @@ textarea {
   color: var(--cc-danger);
   font-size: 0.88rem;
   font-weight: 600;
+}
+
+@keyframes ccModalEntrada {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .cc-alert-info {
