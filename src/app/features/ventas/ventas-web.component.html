@@ -155,6 +155,7 @@
           </div>
           <span
             class="detail-status"
+            [class.detail-status-warn]="d.estado === 'pendiente' || d.estado === 'abonada'"
             [class.detail-status-danger]="d.estado === 'anulada' || d.estado === 'vencida'"
           >
             {{ d.estado }}
