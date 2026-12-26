@@ -1,4 +1,47 @@
 <div class="login-page">
+  <div class="login-waves" aria-hidden="true">
+    <svg class="wave-svg wave-1" viewBox="0 0 1440 360" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="cc-wave-grad-1" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#07563d" stop-opacity="0.28" />
+          <stop offset="50%" stop-color="#13a66f" stop-opacity="0.38" />
+          <stop offset="100%" stop-color="#29c989" stop-opacity="0.22" />
+        </linearGradient>
+      </defs>
+      <path
+        fill="url(#cc-wave-grad-1)"
+        d="M0,192 C240,108 480,264 720,180 C960,96 1200,252 1440,168 L1440,360 L0,360 Z"
+      />
+    </svg>
+
+    <svg class="wave-svg wave-2" viewBox="0 0 1440 360" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="cc-wave-grad-2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#29c989" stop-opacity="0.26" />
+          <stop offset="55%" stop-color="#087a54" stop-opacity="0.34" />
+          <stop offset="100%" stop-color="#06251c" stop-opacity="0.18" />
+        </linearGradient>
+      </defs>
+      <path
+        fill="url(#cc-wave-grad-2)"
+        d="M0,224 C280,296 540,136 820,214 C1080,286 1280,148 1440,204 L1440,360 L0,360 Z"
+      />
+    </svg>
+
+    <svg class="wave-svg wave-3" viewBox="0 0 1440 360" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="cc-wave-grad-3" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#13a66f" stop-opacity="0.18" />
+          <stop offset="50%" stop-color="#29c989" stop-opacity="0.24" />
+          <stop offset="100%" stop-color="#087a54" stop-opacity="0.14" />
+        </linearGradient>
+      </defs>
+      <path
+        fill="url(#cc-wave-grad-3)"
+        d="M0,120 C260,210 520,40 780,130 C1040,220 1260,60 1440,140 L1440,0 L0,0 Z"
+      />
+    </svg>
+  </div>
   @if (cargando()) {
     <div class="login-loading">
       <app-carga-pantalla
@@ -7,134 +50,101 @@
       />
     </div>
   } @else {
-    <div class="cc-card login-shell">
+    <div class="login-shell">
       <aside class="login-showcase" aria-hidden="true">
-        <div class="showcase-badge">
-          <img src="clearcuent-icon.svg" alt="" class="showcase-logo" />
-          <span>ClearCuent · Gestión Eficiente</span>
+        <p class="showcase-tagline">
+          Cuentas claras, cobros al día — gestión inteligente de fiados y abonos.
+        </p>
+
+        <div class="showcase-center">
+          <div class="showcase-rings">
+            <span class="ring ring-outer"></span>
+            <span class="ring ring-inner"></span>
+          </div>
+          <h2 class="showcase-title">Controla tus<br />ventas y cobros</h2>
         </div>
 
         <div class="illustration-wrap">
           <svg
-            viewBox="0 0 420 320"
-            class="animated-scene"
+            viewBox="0 0 320 270"
+            class="animated-scene float-main"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <!-- Halo de fondo -->
-            <circle cx="210" cy="160" r="126" fill="rgba(41, 201, 137, 0.14)" class="pulse-halo" />
-            <circle cx="210" cy="160" r="92" fill="rgba(255, 255, 255, 0.08)" />
+            <!-- Sombra suave del teléfono -->
+            <ellipse cx="164" cy="252" rx="108" ry="14" fill="rgba(0, 0, 0, 0.42)" />
 
-            <!-- Tarjeta principal de tablero -->
-            <g class="float-main">
+            <!-- Teléfono ligeramente inclinado estilo maqueta -->
+            <g transform="rotate(-11 160 155)">
+              <!-- Marco exterior -->
               <rect
-                x="72"
-                y="64"
-                width="276"
-                height="184"
-                rx="22"
-                fill="#FFFFFF"
-                fill-opacity="0.96"
+                x="62"
+                y="24"
+                width="196"
+                height="310"
+                rx="32"
+                fill="#0b1512"
+                stroke="rgba(41, 201, 137, 0.35)"
+                stroke-width="2.5"
               />
-              <!-- Barra superior tarjeta -->
-              <rect x="94" y="86" width="96" height="12" rx="6" fill="#087A54" />
-              <rect x="94" y="106" width="60" height="8" rx="4" fill="#CBE8DA" />
+              <!-- Pantalla -->
+              <rect x="70" y="32" width="180" height="294" rx="26" fill="#f4f8f5" />
+              <!-- Dynamic Island -->
+              <rect x="134" y="40" width="52" height="12" rx="6" fill="#0b1512" />
 
-              <!-- Píldora de estado sincronizado -->
-              <rect x="248" y="84" width="78" height="24" rx="12" fill="#DDF7EA" />
-              <circle cx="262" cy="96" r="4" fill="#13A66F" class="pulse-dot" />
-              <rect x="272" y="92" width="42" height="8" rx="4" fill="#087A54" />
+              <!-- Encabezado app móvil -->
+              <text x="86" y="72" fill="#505a55" font-size="9" font-weight="600">Resumen semanal</text>
+              <circle cx="228" cy="68" r="7" fill="#ddf7ea" />
+              <circle cx="228" cy="68" r="3" fill="#13a66f" class="pulse-dot" />
 
-              <!-- Barras de crecimiento animadas -->
-              <rect x="102" y="186" width="24" height="36" rx="7" fill="#CBE8DA" class="bar b1" />
-              <rect x="138" y="168" width="24" height="54" rx="7" fill="#29C989" class="bar b2" />
-              <rect x="174" y="152" width="24" height="70" rx="7" fill="#13A66F" class="bar b3" />
-              <rect x="210" y="134" width="24" height="88" rx="7" fill="#087A54" class="bar b4" />
+              <text x="86" y="96" fill="#07563d" font-size="22" font-weight="800">$ 897,00</text>
+              <rect x="184" y="81" width="48" height="16" rx="8" fill="#ddf7ea" />
+              <text x="193" y="92" fill="#087a54" font-size="8.5" font-weight="700">+18.4%</text>
 
-              <!-- Línea de tendencia -->
-              <path
-                d="M110 176 L150 156 L186 142 L222 122"
-                stroke="#07563D"
-                stroke-width="3.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="trend-line"
-              />
-              <circle cx="222" cy="122" r="6" fill="#29C989" stroke="#FFFFFF" stroke-width="2" />
+              <!-- Barras animadas esmeralda/menta -->
+              <rect x="86" y="144" width="16" height="34" rx="5" fill="#cbe8da" class="bar b1" />
+              <rect x="108" y="128" width="16" height="50" rx="5" fill="#29c989" class="bar b2" />
+              <rect x="130" y="136" width="16" height="42" rx="5" fill="#13a66f" class="bar b3" />
+              <rect x="152" y="118" width="16" height="60" rx="5" fill="#087a54" class="bar b4" />
+              <rect x="174" y="132" width="16" height="46" rx="5" fill="#29c989" class="bar b2" />
+              <rect x="196" y="122" width="16" height="56" rx="5" fill="#13a66f" class="bar b3" />
+              <rect x="218" y="140" width="16" height="38" rx="5" fill="#07563d" class="bar b1" />
 
-              <!-- Mini tarjetas de resumen a la derecha -->
-              <rect x="252" y="134" width="74" height="38" rx="10" fill="#F3F7F4" />
-              <rect x="262" y="144" width="34" height="6" rx="3" fill="#7F8C85" />
-              <rect x="262" y="156" width="52" height="8" rx="4" fill="#087A54" />
+              <!-- Zona oscura inferior del dashboard móvil -->
+              <rect x="70" y="190" width="180" height="136" rx="22" fill="#091f18" />
+              <text x="86" y="210" fill="#9eb5a8" font-size="8.5" font-weight="600">Movimientos</text>
 
-              <rect x="252" y="182" width="74" height="38" rx="10" fill="#E9F8EF" />
-              <rect x="262" y="192" width="38" height="6" rx="3" fill="#087A54" />
-              <rect x="262" y="204" width="46" height="8" rx="4" fill="#13A66F" />
-            </g>
+              <!-- Tarjetas mini en la app -->
+              <rect x="84" y="218" width="72" height="44" rx="10" fill="#123228" />
+              <text x="92" y="233" fill="#9eb5a8" font-size="7.5">Cobrado</text>
+              <text x="92" y="250" fill="#29c989" font-size="11.5" font-weight="800">$ 540</text>
 
-            <!-- Tarjeta flotante izquierda: Cobro / Check -->
-            <g class="float-badge-left">
-              <rect x="34" y="122" width="68" height="68" rx="18" fill="#07563D" />
-              <rect
-                x="35"
-                y="123"
-                width="66"
-                height="66"
-                rx="17"
-                stroke="rgba(255,255,255,0.28)"
-                stroke-width="2"
-              />
-              <path
-                d="M55 156 L64 165 L82 147"
-                stroke="#29C989"
-                stroke-width="5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </g>
+              <rect x="164" y="218" width="72" height="44" rx="10" fill="#123228" />
+              <text x="172" y="233" fill="#9eb5a8" font-size="7.5">Por cobrar</text>
+              <text x="172" y="250" fill="#eaf4ee" font-size="11.5" font-weight="800">$ 357</text>
 
-            <!-- Tarjeta flotante derecha: Catálogo / Sync -->
-            <g class="float-badge-right">
-              <rect x="318" y="42" width="68" height="60" rx="16" fill="#11A56F" />
-              <rect
-                x="319"
-                y="43"
-                width="66"
-                height="58"
-                rx="15"
-                stroke="rgba(255,255,255,0.32)"
-                stroke-width="2"
-              />
-              <circle cx="352" cy="72" r="14" fill="rgba(255,255,255,0.22)" />
-              <path
-                d="M346 72 H358 M352 66 V78"
-                stroke="#FFFFFF"
-                stroke-width="3.2"
-                stroke-linecap="round"
-              />
+              <!-- Barra inferior móvil -->
+              <circle cx="160" cy="288" r="11" stroke="#29c989" stroke-width="2.5" fill="#07563d" />
+              <circle cx="116" cy="288" r="4" fill="#507264" />
+              <circle cx="204" cy="288" r="4" fill="#507264" />
             </g>
           </svg>
-        </div>
-
-        <div class="showcase-copy">
-          <h2>Tu negocio organizado en un solo lugar</h2>
-          <p>
-            Controla ventas, créditos, catálogo y egresos en tiempo real, sincronizado con tu app
-            móvil.
-          </p>
         </div>
       </aside>
 
       <section class="login-panel">
-        <div class="login-theme-toggle">
+        <header class="panel-topbar">
+          <div class="brand-lockup">
+            <img src="clearcuent-icon.svg" alt="ClearCuent" class="brand-logo" />
+            <span class="brand-name">ClearCuent</span>
+          </div>
           <app-tema-boton />
-        </div>
-        <div class="cc-card login-form-card">
+        </header>
+
+        <div class="login-form-card">
           <div class="login-header">
-            <img src="clearcuent-icon.svg" alt="ClearCuent" class="login-logo-mobile" />
             @if (modo() === 'login') {
-              <h1>Bienvenido de nuevo</h1>
-              <p>Inicia sesión para entrar al portal web de ClearCuent</p>
+              <h1>Iniciar sesión</h1>
             } @else {
               <h1>Recuperar contraseña</h1>
               <p>
@@ -158,22 +168,29 @@
           }
 
           @if (modo() === 'login') {
-            <form class="login-form" (ngSubmit)="iniciarSesion()" novalidate>
+            <form class="login-form" autocomplete="off" (ngSubmit)="iniciarSesion()" novalidate>
               <div class="field">
                 <label for="correo">Correo electrónico</label>
-                <input
-                  id="correo"
-                  name="correo"
-                  type="email"
-                  class="cc-input"
-                  [class.cc-input-error]="errorCorreo() !== null"
-                  autocomplete="email"
-                  placeholder="tu@correo.com"
-                  [ngModel]="correo()"
-                  (ngModelChange)="correo.set($event)"
-                  (blur)="correoTocado.set(true)"
-                  required
-                />
+                <div class="input-shell">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="3" />
+                    <path d="m4 7 8 6 8-6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <input
+                    id="correo"
+                    name="correo"
+                    type="email"
+                    ccSinAutocompletado
+                    class="cc-input input-with-icon"
+                    [class.cc-input-error]="errorCorreo() !== null"
+                    autocomplete="email"
+                    placeholder="tu@correo.com"
+                    [ngModel]="correo()"
+                    (ngModelChange)="correo.set($event)"
+                    (blur)="correoTocado.set(true)"
+                    required
+                  />
+                </div>
                 @if (errorCorreo(); as errCorreo) {
                   <span class="cc-field-error">{{ errCorreo }}</span>
                 }
@@ -181,19 +198,46 @@
 
               <div class="field">
                 <label for="contrasena">Contraseña</label>
-                <input
-                  id="contrasena"
-                  name="contrasena"
-                  type="password"
-                  class="cc-input"
-                  [class.cc-input-error]="errorContrasena() !== null"
-                  autocomplete="current-password"
-                  placeholder="••••••••"
-                  [ngModel]="contrasena()"
-                  (ngModelChange)="contrasena.set($event)"
-                  (blur)="contrasenaTocada.set(true)"
-                  required
-                />
+                <div class="input-shell">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="4" y="10" width="16" height="10" rx="2.5" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke-linecap="round" />
+                  </svg>
+                  <input
+                    id="contrasena"
+                    name="contrasena"
+                    ccSinAutocompletado
+                    [type]="mostrarContrasena() ? 'text' : 'password'"
+                    class="cc-input input-with-icon input-with-eye"
+                    [class.cc-input-error]="errorContrasena() !== null"
+                    autocomplete="current-password"
+                    placeholder="••••••••"
+                    [ngModel]="contrasena()"
+                    (ngModelChange)="contrasena.set($event)"
+                    (blur)="contrasenaTocada.set(true)"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="eye-btn"
+                    [attr.aria-label]="mostrarContrasena() ? 'Ocultar contraseña' : 'Ver contraseña'"
+                    (click)="mostrarContrasena.set(!mostrarContrasena())"
+                  >
+                    @if (mostrarContrasena()) {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M3 3l18 18" stroke-linecap="round" />
+                        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" stroke-linecap="round" />
+                        <path d="M9.9 5.1A10.4 10.4 0 0 1 12 4.9c5.2 0 9.3 3.7 10.5 7.1a11 11 0 0 1-3.1 4.6" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M6.6 6.6C4.1 8.1 2.4 10.3 1.5 12c1.2 3.4 5.3 7.1 10.5 7.1 1.7 0 3.3-.4 4.7-1.1" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    } @else {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M1.5 12C2.7 8.6 6.8 4.9 12 4.9s9.3 3.7 10.5 7.1c-1.2 3.4-5.3 7.1-10.5 7.1S2.7 15.4 1.5 12Z" stroke-linejoin="round" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    }
+                  </button>
+                </div>
                 @if (errorContrasena(); as errPass) {
                   <span class="cc-field-error">{{ errPass }}</span>
                 }
@@ -207,13 +251,14 @@
               </button>
             </form>
           } @else if (modo() === 'solicitar') {
-            <form class="login-form" (ngSubmit)="solicitarCodigo()" novalidate>
+            <form class="login-form" autocomplete="off" (ngSubmit)="solicitarCodigo()" novalidate>
               <div class="field">
                 <label for="rec-correo">Correo electrónico</label>
                 <input
                   id="rec-correo"
                   name="correo"
                   type="email"
+                  ccSinAutocompletado
                   class="cc-input"
                   [class.cc-input-error]="errorCorreo() !== null"
                   autocomplete="email"
@@ -236,23 +281,28 @@
               </button>
             </form>
           } @else if (modo() === 'codigo') {
-            <form class="login-form" (ngSubmit)="confirmarCodigo()" novalidate>
+            <form class="login-form" autocomplete="off" (ngSubmit)="confirmarCodigo()" novalidate>
               <div class="field">
-                <label for="rec-codigo">Código de verificación</label>
-                <input
-                  id="rec-codigo"
-                  name="codigo"
-                  type="text"
-                  inputmode="numeric"
-                  maxlength="6"
-                  class="cc-input"
-                  [class.cc-input-error]="errorCodigo() !== null"
-                  placeholder="000000"
-                  [ngModel]="codigo()"
-                  (ngModelChange)="codigo.set($event)"
-                  (blur)="recuperacionTocada.set(true)"
-                  required
-                />
+                <label for="rec-codigo-0">Código de verificación</label>
+                <div class="otp-grid" #otpGrid (paste)="onDigitoPaste($event, otpGrid)">
+                  @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+                    <input
+                      [id]="'rec-codigo-' + i"
+                      [name]="'codigo-' + i"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="1"
+                      class="cc-input otp-box"
+                      [class.cc-input-error]="errorCodigo() !== null"
+                      [attr.aria-label]="'Dígito ' + (i + 1) + ' de 6'"
+                      [attr.autocomplete]="i === 0 ? 'one-time-code' : 'off'"
+                      [value]="digitosCodigo()[i]"
+                      (input)="onDigitoInput(i, $event, otpGrid)"
+                      (keydown)="onDigitoKeydown(i, $event, otpGrid)"
+                      (blur)="recuperacionTocada.set(true)"
+                    />
+                  }
+                </div>
                 @if (errorCodigo(); as errCod) {
                   <span class="cc-field-error">{{ errCod }}</span>
                 }
@@ -266,13 +316,14 @@
               </button>
             </form>
           } @else {
-            <form class="login-form" (ngSubmit)="restablecerContrasena()" novalidate>
+            <form class="login-form" autocomplete="off" (ngSubmit)="restablecerContrasena()" novalidate>
               <div class="field">
                 <label for="rec-nueva">Nueva contraseña</label>
                 <input
                   id="rec-nueva"
                   name="nuevaContrasena"
                   type="password"
+                  ccSinAutocompletado
                   class="cc-input"
                   [class.cc-input-error]="errorNuevaClave() !== null"
                   autocomplete="new-password"
@@ -284,11 +335,15 @@
                 />
                 @if (errorNuevaClave(); as errNueva) {
                   <span class="cc-field-error">{{ errNueva }}</span>
-                } @else {
-                  <span class="cc-field-hint">
-                    Mínimo 10 caracteres con mayúscula, minúscula, número y símbolo.
-                  </span>
                 }
+                <ul class="requisitos-clave" aria-live="polite">
+                  @for (req of requisitosNuevaClave(); track req.etiqueta) {
+                    <li [class.req-cumplido]="req.cumplido">
+                      <span class="req-icono">{{ req.cumplido ? '✓' : '○' }}</span>
+                      <span>{{ req.etiqueta }}</span>
+                    </li>
+                  }
+                </ul>
               </div>
 
               <div class="field">
@@ -297,6 +352,7 @@
                   id="rec-confirmar"
                   name="confirmarContrasena"
                   type="password"
+                  ccSinAutocompletado
                   class="cc-input"
                   [class.cc-input-error]="errorConfirmarClave() !== null"
                   autocomplete="new-password"
@@ -320,6 +376,11 @@
             </form>
           }
         </div>
+
+        <footer class="panel-footer">
+          <span>© 2026 ClearCuent</span>
+          <span>Portal administrativo · Web</span>
+        </footer>
       </section>
     </div>
   }
