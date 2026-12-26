@@ -139,16 +139,30 @@
           </label>
 
           <div class="field">
-            <label for="rec-plantilla">Plantilla de mensaje</label>
-            <textarea
-              id="rec-plantilla"
-              name="recPlantilla"
-              rows="4"
-              maxlength="2000"
-              class="cc-input"
-              [ngModel]="plantillaMensaje()"
-              (ngModelChange)="plantillaMensaje.set($event)"
-            ></textarea>
+            <label>Estilo del mensaje (WhatsApp)</label>
+            <span class="cc-field-hint">
+              Elige el tono; ClearCuent completa cliente, monto, fecha y cuentas automáticamente.
+            </span>
+            <div class="tone-grid" role="radiogroup" aria-label="Estilo del mensaje">
+              @for (tono of tonosDisponibles; track tono.clave) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="tonoSeleccionado() === tono.clave"
+                  class="tone-card"
+                  [class.tone-card-active]="tonoSeleccionado() === tono.clave"
+                  (click)="seleccionarTono(tono.plantilla)"
+                >
+                  <strong>{{ tono.titulo }}</strong>
+                  <span>{{ tono.descripcion }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="preview-box">
+            <span class="preview-label">Vista previa del mensaje</span>
+            <pre class="preview-bubble">{{ vistaPreviaMensaje() }}</pre>
           </div>
 
           <button

@@ -273,7 +273,7 @@
             [class.cc-input-error]="errorNombre() !== null"
             placeholder="Ej. Camiseta deportiva"
             [ngModel]="formNombre()"
-            (ngModelChange)="formNombre.set($event)"
+            (ngModelChange)="formNombre.set($event); alCambiarNombreOPrecio()"
             (blur)="nombreTocado.set(true)"
             required
           />
@@ -293,7 +293,7 @@
             [class.cc-input-error]="errorPrecio() !== null"
             placeholder="0.00"
             [ngModel]="formPrecioDolares()"
-            (ngModelChange)="formPrecioDolares.set($event)"
+            (ngModelChange)="formPrecioDolares.set($event); alCambiarNombreOPrecio()"
             (blur)="precioTocado.set(true)"
             required
           />
@@ -428,6 +428,67 @@
           </label>
         }
 
+        @if (duplicadoDetectado(); as dup) {
+          <div class="duplicate-alert" role="alert">
+            <div class="duplicate-copy">
+              <strong>
+                {{
+                  dup.coincidencias.length === 1
+                    ? 'Producto ya existente'
+                    : dup.coincidencias.length + ' productos con este nombre'
+                }}
+              </strong>
+              <p>
+                Ingresaste <strong>{{ formatearPrecio(dup.precioNuevoCentavos) }}</strong>. Elige si
+                deseas editar uno de los existentes o crear uno nuevo igual:
+              </p>
+            </div>
+            <ul class="duplicate-list">
+              @for (prod of dup.coincidencias; track prod.id) {
+                <li class="duplicate-item">
+                  <div class="duplicate-item-info">
+                    <strong>{{ prod.nombre }}</strong>
+                    <span class="cc-field-hint">
+                      {{ formatearPrecio(prod.precio) }}
+                      @if (prod.categoria) {
+                        · {{ prod.categoria }}
+                      }
+                      @if (prod.precio !== dup.precioNuevoCentavos) {
+                        · Precio distinto
+                      } @else {
+                        · Mismo precio
+                      }
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    class="cc-btn cc-btn-primary cc-btn-sm"
+                    (click)="editarProductoExistente(prod)"
+                  >
+                    Editar
+                  </button>
+                </li>
+              }
+            </ul>
+            <div class="duplicate-actions">
+              <button
+                type="button"
+                class="cc-btn cc-btn-secondary cc-btn-sm"
+                (click)="continuarCrearDuplicado()"
+              >
+                Crear nuevo igual
+              </button>
+              <button
+                type="button"
+                class="cc-btn cc-btn-secondary cc-btn-sm"
+                (click)="duplicadoDetectado.set(null)"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        }
+
         <div class="modal-actions">
           <button
             type="button"
@@ -473,6 +534,67 @@
             (ngModelChange)="cantidadReponer.set($event)"
           />
         </div>
+        @if (duplicadoDetectado(); as dup) {
+          <div class="duplicate-alert" role="alert">
+            <div class="duplicate-copy">
+              <strong>
+                {{
+                  dup.coincidencias.length === 1
+                    ? 'Producto ya existente'
+                    : dup.coincidencias.length + ' productos con este nombre'
+                }}
+              </strong>
+              <p>
+                Ingresaste <strong>{{ formatearPrecio(dup.precioNuevoCentavos) }}</strong>. Elige si
+                deseas editar uno de los existentes o crear uno nuevo igual:
+              </p>
+            </div>
+            <ul class="duplicate-list">
+              @for (prod of dup.coincidencias; track prod.id) {
+                <li class="duplicate-item">
+                  <div class="duplicate-item-info">
+                    <strong>{{ prod.nombre }}</strong>
+                    <span class="cc-field-hint">
+                      {{ formatearPrecio(prod.precio) }}
+                      @if (prod.categoria) {
+                        · {{ prod.categoria }}
+                      }
+                      @if (prod.precio !== dup.precioNuevoCentavos) {
+                        · Precio distinto
+                      } @else {
+                        · Mismo precio
+                      }
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    class="cc-btn cc-btn-primary cc-btn-sm"
+                    (click)="editarProductoExistente(prod)"
+                  >
+                    Editar
+                  </button>
+                </li>
+              }
+            </ul>
+            <div class="duplicate-actions">
+              <button
+                type="button"
+                class="cc-btn cc-btn-secondary cc-btn-sm"
+                (click)="continuarCrearDuplicado()"
+              >
+                Crear nuevo igual
+              </button>
+              <button
+                type="button"
+                class="cc-btn cc-btn-secondary cc-btn-sm"
+                (click)="duplicadoDetectado.set(null)"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        }
+
         <div class="modal-actions">
           <button
             type="button"

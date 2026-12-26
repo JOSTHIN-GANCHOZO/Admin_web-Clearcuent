@@ -51,6 +51,48 @@ export class ConfiguracionWebComponent implements OnInit {
   } | null>(null);
   readonly procesandoConfirmacion = signal(false);
 
+  readonly tonosDisponibles = [
+    {
+      clave: 'amable',
+      titulo: 'Amable',
+      descripcion: 'Cercano y cordial para clientes frecuentes',
+      plantilla:
+        'Hola {cliente}, te saludamos cordialmente. Te recordamos que tu cuota #{cuota} por {saldo} vence el {fecha}.\n\nPuedes transferir a:\n{cuentas}\n\n¡Muchas gracias!',
+    },
+    {
+      clave: 'directo',
+      titulo: 'Directo',
+      descripcion: 'Claro, breve y al punto',
+      plantilla:
+        'Hola {cliente}, tienes pendiente la cuota #{cuota} por {saldo} (vence el {fecha}).\n\nDatos para pago:\n{cuentas}',
+    },
+    {
+      clave: 'formal',
+      titulo: 'Formal',
+      descripcion: 'Tono profesional y respetuoso',
+      plantilla:
+        'Estimado(a) {cliente}, le recordamos amablemente que su cuota #{cuota} por un valor de {saldo} tiene fecha de vencimiento el {fecha}.\n\nCuentas habilitadas:\n{cuentas}\n\nAgradecemos su puntualidad.',
+    },
+  ] as const;
+
+  readonly tonoSeleccionado = computed(() => {
+    const actual = this.plantillaMensaje().trim();
+    return this.tonosDisponibles.find((t) => t.plantilla.trim() === actual)?.clave ?? 'personalizado';
+  });
+
+  readonly vistaPreviaMensaje = computed(() => {
+    return this.plantillaMensaje()
+      .replace(/\{cliente\}/g, 'María López')
+      .replace(/\{saldo\}/g, '$25,00')
+      .replace(/\{cuota\}/g, '2')
+      .replace(/\{fecha\}/g, '28/12/2026')
+      .replace(/\{cuentas\}/g, '1. Banco Pichincha (Ahorros) - 2201234567');
+  });
+
+  seleccionarTono(plantilla: string): void {
+    this.plantillaMensaje.set(plantilla);
+  }
+
   readonly horaValida = computed(() => {
     const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(this.horaEnvio().trim());
     if (!m) return false;

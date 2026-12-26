@@ -134,74 +134,139 @@
 }
 
 @if (detalle(); as d) {
-  <div class="modal-backdrop">
-    <div class="cc-card modal-card modal-wide" role="dialog" aria-modal="true">
-      <div class="modal-head">
-        <div>
-          <h2>{{ d.clienteNombre }}</h2>
-          <span class="cell-sub">
-            {{ d.fecha }} · {{ d.modalidad === 'credito' ? 'Crédito' : 'Contado' }}
-            @if (d.codigoComprobante) {
-              · {{ d.codigoComprobante }}
-            }
+  <div class="modal-backdrop" (click)="cerrarDetalle()">
+    <div
+      class="cc-card modal-card modal-detail-shell"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="detail-hero">
+        <div class="modal-head">
+          <div class="detail-identity">
+            <span class="detail-eyebrow">
+              {{ d.modalidad === 'credito' ? 'Venta a crédito' : 'Venta al contado' }}
+              @if (d.codigoComprobante) {
+                · {{ d.codigoComprobante }}
+              }
+            </span>
+            <h2>{{ d.clienteNombre }}</h2>
+            <span class="detail-date">{{ d.fecha }}</span>
+          </div>
+          <span
+            class="detail-status"
+            [class.detail-status-danger]="d.estado === 'anulada' || d.estado === 'vencida'"
+          >
+            {{ d.estado }}
           </span>
         </div>
-        <span class="cc-badge cc-badge-success">{{ d.estado }}</span>
-      </div>
 
-      <div class="detail-totals">
-        <div><span>Total</span><strong>{{ dinero(d.total) }}</strong></div>
-        <div><span>Pagado</span><strong>{{ dinero(d.pagado) }}</strong></div>
-        <div><span>Saldo</span><strong>{{ dinero(d.saldo) }}</strong></div>
-      </div>
-
-      <div>
-        <h3 class="section-title">Ítems</h3>
-        <ul class="detail-list">
-          @for (item of d.items; track item.id) {
-            <li>
-              <span>{{ item.cantidad }}x {{ item.concepto }}</span>
-              <strong>{{ dinero(item.cantidad * item.precioUnitario) }}</strong>
-            </li>
-          }
-        </ul>
-      </div>
-
-      @if (d.cuotas.length > 0) {
-        <div>
-          <h3 class="section-title">Cuotas</h3>
-          <ul class="detail-list">
-            @for (c of d.cuotas; track c.id) {
-              <li>
-                <span>Cuota #{{ c.numero }} · Vence {{ c.fechaVencimiento }} ({{ c.estado }})</span>
-                <strong>{{ dinero(c.montoPagado) }} / {{ dinero(c.monto) }}</strong>
-              </li>
-            }
-          </ul>
+        <div class="detail-totals">
+          <div class="detail-kpi">
+            <span>Total</span>
+            <strong>{{ dinero(d.total) }}</strong>
+          </div>
+          <div class="detail-kpi detail-kpi-mint">
+            <span>Pagado</span>
+            <strong>{{ dinero(d.pagado) }}</strong>
+          </div>
+          <div class="detail-kpi">
+            <span>Saldo</span>
+            <strong>{{ dinero(d.saldo) }}</strong>
+          </div>
         </div>
-      }
+      </div>
 
-      @if (d.abonos.length > 0) {
-        <div>
-          <h3 class="section-title">Pagos y Abonos</h3>
+      <div class="detail-body">
+        <section class="detail-section">
+          <h3 class="section-title">Ítems</h3>
           <ul class="detail-list">
-            @for (a of d.abonos; track a.id) {
+            @for (item of d.items; track item.id) {
               <li>
-                <span>
-                  {{ a.fecha }} · {{ a.tipo }} ({{ a.metodoPago }})
-                  @if (a.estado === 'anulado') {
-                    · ANULADO
-                  }
+                <span class="item-label">
+                  <span class="item-qty">{{ item.cantidad }}×</span>
+                  {{ item.concepto }}
                 </span>
-                <strong>{{ dinero(a.monto) }}</strong>
+                <strong class="cell-strong">{{ dinero(item.cantidad * item.precioUnitario) }}</strong>
               </li>
             }
           </ul>
-        </div>
-      }
+        </section>
 
+        @if (d.cuotas.length > 0) {
+          <section class="detail-section">
+            <h3 class="section-title">Cuotas</h3>
+            <ul class="detail-list">
+              @for (c of d.cuotas; track c.id) {
+                <li>
+                  <div class="row-main">
+                    <span class="row-title">Cuota #{{ c.numero }}</span>
+                    <span class="cell-sub">Vence {{ c.fechaVencimiento }} · {{ c.estado }}</span>
+                  </div>
+                  <strong class="cell-strong">{{ dinero(c.montoPagado) }} / {{ dinero(c.monto) }}</strong>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (d.abonos.length > 0) {
+          <section class="detail-section">
+            <h3 class="section-title">Pagos y Abonos</h3>
+            <ul class="detail-list">
+              @for (a of d.abonos; track a.id) {
+                <li>
+                  <div class="row-main">
+                    <span class="row-title">{{ a.tipo }} · {{ a.metodoPago }}</span>
+                    <span class="cell-sub">
+                      {{ a.fecha }}
+                      @if (a.estado === 'anulado') {
+                        · <span class="anulado-tag">ANULADO</span>
+                      }
+                    </span>
+                  </div>
+                  <div class="abono-right">
+                    @if (a.comprobanteImagenUrl) {
+                      <button
+                        type="button"
+                        class="cc-btn cc-btn-secondary cc-btn-sm"
+                        (click)="verComprobante(a)"
+                      >
+                        Ver comprobante
+                      </button>
+                    }
+                    <strong class="cell-strong">{{ dinero(a.monto) }}</strong>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+
+      <div class="modal-actions detail-footer">
+        <button type="button" class="cc-btn detail-close-btn" (click)="cerrarDetalle()">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (comprobanteAmpliado(); as comp) {
+  <div class="modal-backdrop modal-backdrop-top" (click)="cerrarComprobante()">
+    <div
+      class="cc-card modal-card modal-comprobante"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-head">
+        <h2>{{ comp.titulo }}</h2>
+      </div>
+      <img [src]="comp.url" [alt]="comp.titulo" class="comprobante-img" />
       <div class="modal-actions">
-        <button type="button" class="cc-btn cc-btn-primary" (click)="cerrarDetalle()">
+        <button type="button" class="cc-btn cc-btn-primary" (click)="cerrarComprobante()">
           Cerrar
         </button>
       </div>
