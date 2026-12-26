@@ -56,8 +56,9 @@
               <tr>
                 <th>Nombre</th>
                 <th>Teléfono</th>
+                <th>Comportamiento</th>
                 <th>Recordatorios</th>
-                <th>Saldo pendiente</th>
+                <th>Saldo / Límite</th>
                 <th class="col-right">Acciones</th>
               </tr>
             </thead>
@@ -74,21 +75,48 @@
                   <td>
                     <span
                       class="cc-badge"
+                      [class.cc-badge-success]="c.comportamientoPago === 'puntual'"
+                      [class.badge-warn]="c.comportamientoPago === 'con_atrasos'"
+                      [class.badge-danger]="c.comportamientoPago === 'moroso'"
+                      [class.cc-badge-muted]="!c.comportamientoPago || c.comportamientoPago === 'sin_creditos'"
+                    >
+                      {{ etiquetaComportamiento(c) }}
+                    </span>
+                  </td>
+                  <td>
+                    <span
+                      class="cc-badge"
                       [class.cc-badge-success]="c.recordatoriosActivos"
                       [class.cc-badge-muted]="!c.recordatoriosActivos"
                     >
                       {{ c.recordatoriosActivos ? 'Activos' : 'Pausados' }}
                     </span>
                   </td>
-                  <td class="cell-strong">{{ dinero(c.saldoPendiente) }}</td>
+                  <td>
+                    <div class="cell-strong">{{ dinero(c.saldoPendiente) }}</div>
+                    @if (c.limiteCredito !== null && c.limiteCredito !== undefined) {
+                      <div class="cell-sub">Límite: {{ dinero(c.limiteCredito) }}</div>
+                    }
+                  </td>
                   <td class="col-right">
-                    <button
-                      type="button"
-                      class="cc-btn cc-btn-secondary cc-btn-sm"
-                      (click)="abrirEditar(c)"
-                    >
-                      Editar
-                    </button>
+                    <div class="actions-cell">
+                      @if (c.saldoPendiente > 0) {
+                        <button
+                          type="button"
+                          class="cc-btn cc-btn-secondary cc-btn-sm"
+                          (click)="enviarEstadoCuentaWhatsApp(c)"
+                        >
+                          Estado WhatsApp
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="cc-btn cc-btn-secondary cc-btn-sm"
+                        (click)="abrirEditar(c)"
+                      >
+                        Editar
+                      </button>
+                    </div>
                   </td>
                 </tr>
               }
@@ -172,6 +200,25 @@
             [ngModel]="formNotas()"
             (ngModelChange)="formNotas.set($event)"
           ></textarea>
+        </div>
+
+        <div class="field">
+          <label for="cli-limite">Límite de crédito (opcional, USD)</label>
+          <input
+            id="cli-limite"
+            name="cliLimite"
+            type="text"
+            inputmode="decimal"
+            class="cc-input"
+            [class.cc-input-error]="errorLimiteCredito() !== null"
+            placeholder="Sin límite"
+            [ngModel]="formLimiteCredito()"
+            (ngModelChange)="formLimiteCredito.set($event)"
+            (blur)="limiteTocado.set(true)"
+          />
+          @if (errorLimiteCredito(); as errLim) {
+            <span class="cc-field-error">{{ errLim }}</span>
+          }
         </div>
 
         <label class="checkbox-row">

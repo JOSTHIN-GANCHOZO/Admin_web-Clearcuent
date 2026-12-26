@@ -36,6 +36,7 @@ export class ComercioService {
     direccion?: string | null;
     notas?: string | null;
     recordatoriosActivos?: boolean;
+    limiteCredito?: number | null;
   }): Promise<ClienteComercioWeb> {
     const resp = await firstValueFrom(
       this.http.post<{ cliente: ClienteComercioWeb }>(`${this.baseWeb}/clientes`, payload),
@@ -51,6 +52,7 @@ export class ComercioService {
       direccion?: string | null;
       notas?: string | null;
       recordatorios_activos?: boolean;
+      limite_credito?: number | null;
     },
   ): Promise<void> {
     await firstValueFrom(this.http.patch(`/api/v1/clientes/${id}`, payload));

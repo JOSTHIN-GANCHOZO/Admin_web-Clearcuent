@@ -193,3 +193,21 @@
   gap: 0.65rem;
   margin-top: 0.25rem;
 }
+
+.actions-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.badge-warn {
+  background: var(--cc-warning-soft);
+  color: var(--cc-warning);
+}
+
+.badge-danger {
+  background: var(--cc-danger-soft);
+  color: var(--cc-danger);
+}
