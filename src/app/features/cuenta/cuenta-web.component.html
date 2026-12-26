@@ -20,18 +20,19 @@
     </header>
 
     <div class="cuenta-grid">
-      <section class="cc-card panel-box">
-        <div class="box-head">
-          <div>
-            <h2>Datos de la cuenta</h2>
-            <span class="cc-field-hint">Información visible en tus comprobantes y portal</span>
+      <div class="left-col">
+        <section class="cc-card panel-box">
+          <div class="box-head">
+            <div>
+              <h2>Datos de la cuenta</h2>
+              <span class="cc-field-hint">Información visible en tus comprobantes y portal</span>
+            </div>
+            <span class="cc-badge cc-badge-success">
+              {{ rol() === 'ADMIN' ? 'Administrador' : 'Comerciante' }}
+            </span>
           </div>
-          <span class="cc-badge cc-badge-success">
-            {{ rol() === 'ADMIN' ? 'Administrador' : 'Comerciante' }}
-          </span>
-        </div>
 
-        <form class="form-stack" (ngSubmit)="solicitarGuardarPerfil()" novalidate>
+        <form class="form-stack" autocomplete="off" (ngSubmit)="solicitarGuardarPerfil()" novalidate>
           <div class="field">
             <label for="cuenta-correo">Correo electrónico</label>
             <input
@@ -51,11 +52,12 @@
               id="cuenta-nombre"
               name="nombre"
               type="text"
+              ccSinAutocompletado
               class="cc-input"
               [class.cc-input-error]="errorNombre() !== null"
               maxlength="120"
               [ngModel]="nombre()"
-              (ngModelChange)="nombre.set($event)"
+              (input)="onInputNombre($event)"
               (blur)="perfilTocado.set(true)"
             />
             @if (errorNombre(); as err) {
@@ -70,6 +72,7 @@
                 id="cuenta-negocio"
                 name="negocio"
                 type="text"
+                ccSinAutocompletado
                 class="cc-input"
                 [class.cc-input-error]="errorNegocio() !== null"
                 maxlength="120"
@@ -102,97 +105,10 @@
             <button type="submit" class="cc-btn cc-btn-primary">Guardar cambios</button>
           </div>
         </form>
-      </section>
+        </section>
+      </div>
 
       <div class="right-col">
-        <section class="cc-card panel-box">
-          <div class="box-head">
-            <div>
-              <h2>Cambiar contraseña</h2>
-              <span class="cc-field-hint">Al cambiarla se cerrarán tus otras sesiones</span>
-            </div>
-          </div>
-
-          <form class="form-stack" (ngSubmit)="solicitarCambiarClave()" novalidate>
-            <div class="field">
-              <label for="clave-actual">Contraseña actual</label>
-              <div class="password-wrap">
-                <input
-                  id="clave-actual"
-                  name="contrasenaActual"
-                  [type]="mostrarActual() ? 'text' : 'password'"
-                  class="cc-input"
-                  [class.cc-input-error]="errorClaveActual() !== null"
-                  autocomplete="current-password"
-                  [ngModel]="contrasenaActual()"
-                  (ngModelChange)="contrasenaActual.set($event)"
-                  (blur)="claveTocada.set(true)"
-                />
-                <button
-                  type="button"
-                  class="toggle-pass"
-                  (click)="mostrarActual.set(!mostrarActual())"
-                >
-                  {{ mostrarActual() ? 'Ocultar' : 'Ver' }}
-                </button>
-              </div>
-              @if (errorClaveActual(); as err) {
-                <span class="cc-field-error">{{ err }}</span>
-              }
-            </div>
-
-            <div class="field">
-              <label for="clave-nueva">Nueva contraseña</label>
-              <div class="password-wrap">
-                <input
-                  id="clave-nueva"
-                  name="contrasenaNueva"
-                  [type]="mostrarNueva() ? 'text' : 'password'"
-                  class="cc-input"
-                  [class.cc-input-error]="errorClaveNueva() !== null"
-                  autocomplete="new-password"
-                  [ngModel]="contrasenaNueva()"
-                  (ngModelChange)="contrasenaNueva.set($event)"
-                  (blur)="claveTocada.set(true)"
-                />
-                <button
-                  type="button"
-                  class="toggle-pass"
-                  (click)="mostrarNueva.set(!mostrarNueva())"
-                >
-                  {{ mostrarNueva() ? 'Ocultar' : 'Ver' }}
-                </button>
-              </div>
-              @if (errorClaveNueva(); as err) {
-                <span class="cc-field-error">{{ err }}</span>
-              } @else {
-                <span class="cc-field-hint">Mínimo 8 caracteres, con mayúscula, minúscula y número.</span>
-              }
-            </div>
-
-            <div class="field">
-              <label for="clave-confirmar">Confirmar nueva contraseña</label>
-              <input
-                id="clave-confirmar"
-                name="confirmacion"
-                [type]="mostrarNueva() ? 'text' : 'password'"
-                class="cc-input"
-                [class.cc-input-error]="errorConfirmacion() !== null"
-                autocomplete="new-password"
-                [ngModel]="confirmacion()"
-                (ngModelChange)="confirmacion.set($event)"
-                (blur)="claveTocada.set(true)"
-              />
-              @if (errorConfirmacion(); as err) {
-                <span class="cc-field-error">{{ err }}</span>
-              }
-            </div>
-
-            <div class="actions-row">
-              <button type="submit" class="cc-btn cc-btn-primary">Actualizar contraseña</button>
-            </div>
-          </form>
-        </section>
 
         <section class="cc-card panel-box">
           <div class="box-head">
@@ -203,21 +119,267 @@
               </span>
             </div>
           </div>
+
+          @if (sesiones().length > 0) {
+            <ul class="sessions-list">
+              @for (s of sesiones(); track s.id) {
+                <li class="session-item" [class.session-item-actual]="s.actual">
+                  <div class="session-icon" aria-hidden="true">
+                    @if (s.tipo === 'web') {
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="12" rx="2" />
+                        <path d="M8 20h8M12 16v4" stroke-linecap="round" />
+                      </svg>
+                    } @else {
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="7" y="2" width="10" height="20" rx="2.5" />
+                        <path d="M11 18h2" stroke-linecap="round" />
+                      </svg>
+                    }
+                  </div>
+                  <div class="session-info">
+                    <div class="session-title-row">
+                      <strong>{{ s.etiqueta }}</strong>
+                      @if (s.actual) {
+                        <span class="cc-badge cc-badge-success">Actual</span>
+                      } @else {
+                        <span class="cc-badge cc-badge-muted">
+                          {{ s.tipo === 'web' ? 'Web' : 'Móvil' }}
+                        </span>
+                      }
+                    </div>
+                    <span class="session-meta">
+                      Iniciada: {{ s.creadoEn | date: 'dd/MM/yyyy HH:mm' }} · Expira:
+                      {{ s.expiraEn | date: 'dd/MM/yyyy HH:mm' }}
+                    </span>
+                  </div>
+                  @if (!s.actual) {
+                    <button
+                      type="button"
+                      class="cc-btn cc-btn-danger cc-btn-sm"
+                      [disabled]="cerrandoSesiones()"
+                      (click)="solicitarCerrarSesionIndividual(s)"
+                    >
+                      Cerrar
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="session-note">
+              Si dejaste abierta tu cuenta en otra computadora o teléfono, cierra todas las demás
+              sesiones manteniendo únicamente la actual.
+            </p>
+          }
+
+          @if (sesionesActivas() > 1) {
+            <button
+              type="button"
+              class="cc-btn cc-btn-secondary"
+              [disabled]="cerrandoSesiones()"
+              (click)="solicitarCerrarOtrasSesiones()"
+            >
+              Cerrar todas las demás sesiones
+            </button>
+          }
+        </section>
+
+        <section class="cc-card panel-box">
+          <div class="box-head">
+            <div>
+              <h2>Seguridad</h2>
+              <span class="cc-field-hint">
+                Actualiza tu contraseña con verificación por correo
+              </span>
+            </div>
+          </div>
           <p class="session-note">
-            Si dejaste abierta tu cuenta en otra computadora o teléfono, cierra todas las demás
-            sesiones manteniendo únicamente la actual.
+            Por seguridad, te enviaremos un código de 6 dígitos a {{ correo() }} antes de aplicar el
+            cambio y cerrar las demás sesiones.
           </p>
-          <button
-            type="button"
-            class="cc-btn cc-btn-secondary"
-            (click)="solicitarCerrarOtrasSesiones()"
-          >
-            Cerrar todas las demás sesiones
-          </button>
+          <div class="actions-row">
+            <button
+              type="button"
+              class="cc-btn cc-btn-secondary"
+              (click)="abrirModalCambioClave()"
+            >
+              Cambiar contraseña
+            </button>
+          </div>
         </section>
       </div>
     </div>
   </section>
+}
+
+@if (modalCambioClaveAbierto()) {
+  <div class="modal-backdrop" (click)="cerrarModalCambioClave()">
+    <div
+      class="cc-card modal-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <h2>
+        {{ pasoClave() === 'formulario' ? 'Cambiar contraseña' : 'Verificar código' }}
+      </h2>
+
+      @if (pasoClave() === 'formulario') {
+        <form class="form-stack" autocomplete="off" (ngSubmit)="solicitarCambiarClave()" novalidate>
+          <div class="field">
+            <label for="clave-actual">Contraseña actual</label>
+            <div class="password-wrap">
+              <input
+                id="clave-actual"
+                name="contrasenaActual"
+                ccSinAutocompletado
+                [type]="mostrarActual() ? 'text' : 'password'"
+                class="cc-input"
+                [class.cc-input-error]="errorClaveActual() !== null"
+                autocomplete="current-password"
+                [ngModel]="contrasenaActual()"
+                (ngModelChange)="onCambioClaveActual($event)"
+                (blur)="claveTocada.set(true)"
+              />
+              <button
+                type="button"
+                class="toggle-pass"
+                (click)="mostrarActual.set(!mostrarActual())"
+              >
+                {{ mostrarActual() ? 'Ocultar' : 'Ver' }}
+              </button>
+            </div>
+            @if (errorClaveActual(); as err) {
+              <span class="cc-field-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="clave-nueva">Nueva contraseña</label>
+            <div class="password-wrap">
+              <input
+                id="clave-nueva"
+                name="contrasenaNueva"
+                ccSinAutocompletado
+                [type]="mostrarNueva() ? 'text' : 'password'"
+                class="cc-input"
+                [class.cc-input-error]="errorClaveNueva() !== null"
+                autocomplete="new-password"
+                [ngModel]="contrasenaNueva()"
+                (ngModelChange)="contrasenaNueva.set($event)"
+                (blur)="claveTocada.set(true)"
+              />
+              <button
+                type="button"
+                class="toggle-pass"
+                (click)="mostrarNueva.set(!mostrarNueva())"
+              >
+                {{ mostrarNueva() ? 'Ocultar' : 'Ver' }}
+              </button>
+            </div>
+            @if (errorClaveNueva(); as err) {
+              <span class="cc-field-error">{{ err }}</span>
+            }
+            <ul class="requisitos-clave" aria-live="polite">
+              @for (req of requisitosClave(); track req.etiqueta) {
+                <li [class.req-cumplido]="req.cumplido">
+                  <span class="req-icono">{{ req.cumplido ? '✓' : '○' }}</span>
+                  <span>{{ req.etiqueta }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div class="field">
+            <label for="clave-confirmar">Confirmar nueva contraseña</label>
+            <input
+              id="clave-confirmar"
+              name="confirmacion"
+              ccSinAutocompletado
+              [type]="mostrarNueva() ? 'text' : 'password'"
+              class="cc-input"
+              [class.cc-input-error]="errorConfirmacion() !== null"
+              autocomplete="new-password"
+              [ngModel]="confirmacion()"
+              (ngModelChange)="confirmacion.set($event)"
+              (blur)="claveTocada.set(true)"
+            />
+            @if (errorConfirmacion(); as err) {
+              <span class="cc-field-error">{{ err }}</span>
+            }
+          </div>
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="cc-btn cc-btn-secondary"
+              [disabled]="cambiandoClave()"
+              (click)="cerrarModalCambioClave()"
+            >
+              Cancelar
+            </button>
+            <button type="submit" class="cc-btn cc-btn-primary" [disabled]="cambiandoClave()">
+              {{ cambiandoClave() ? 'Enviando...' : 'Enviar código' }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <form class="form-stack" autocomplete="off" (ngSubmit)="confirmarCodigoYCambiarClave()" novalidate>
+          <p class="session-note">
+            Ingresa el código de 6 dígitos que enviamos a <strong>{{ correo() }}</strong>.
+          </p>
+          <div class="field">
+            <label for="cuenta-otp-0">Código de verificación</label>
+            <div class="otp-grid" #otpGrid (paste)="onDigitoPaste($event, otpGrid)">
+              @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+                <input
+                  [id]="'cuenta-otp-' + i"
+                  [name]="'otp-' + i"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="1"
+                  class="cc-input otp-box"
+                  [class.cc-input-error]="errorCodigo() !== null"
+                  [attr.aria-label]="'Dígito ' + (i + 1) + ' de 6'"
+                  [value]="digitosCodigo()[i]"
+                  (input)="onDigitoInput(i, $event, otpGrid)"
+                  (keydown)="onDigitoKeydown(i, $event, otpGrid)"
+                />
+              }
+            </div>
+            @if (errorCodigo(); as errCod) {
+              <span class="cc-field-error">{{ errCod }}</span>
+            }
+          </div>
+
+          <div class="modal-actions-between">
+            <button
+              type="button"
+              class="link-btn"
+              [disabled]="cambiandoClave()"
+              (click)="pasoClave.set('formulario')"
+            >
+              Volver
+            </button>
+            <div class="modal-actions">
+              <button
+                type="button"
+                class="cc-btn cc-btn-secondary"
+                [disabled]="cambiandoClave()"
+                (click)="enviarCodigoCambioClave()"
+              >
+                Reenviar
+              </button>
+              <button type="submit" class="cc-btn cc-btn-primary" [disabled]="cambiandoClave()">
+                {{ cambiandoClave() ? 'Verificando...' : 'Confirmar cambio' }}
+              </button>
+            </div>
+          </div>
+        </form>
+      }
+    </div>
+  </div>
 }
 
 <app-confirmacion-modal
@@ -225,22 +387,22 @@
   [titulo]="
     modalConfirmar() === 'perfil'
       ? 'Guardar cambios de perfil'
-      : modalConfirmar() === 'clave'
-        ? 'Cambiar contraseña'
+      : modalConfirmar() === 'sesion_individual'
+        ? 'Cerrar sesión seleccionada'
         : 'Cerrar otras sesiones'
   "
   [mensaje]="
     modalConfirmar() === 'perfil'
       ? '¿Confirmas actualizar los datos de tu cuenta?'
-      : modalConfirmar() === 'clave'
-        ? '¿Confirmas cambiar tu contraseña? Se cerrarán las demás sesiones activas.'
+      : modalConfirmar() === 'sesion_individual'
+        ? '¿Deseas cerrar la sesión «' + (sesionPorCerrar()?.etiqueta || '') + '»?'
         : '¿Deseas cerrar todas las demás sesiones abiertas en otros dispositivos?'
   "
   [textoConfirmar]="
     modalConfirmar() === 'perfil'
       ? 'Sí, guardar'
-      : modalConfirmar() === 'clave'
-        ? 'Sí, cambiar contraseña'
+      : modalConfirmar() === 'sesion_individual'
+        ? 'Sí, cerrar sesión'
         : 'Sí, cerrar otras sesiones'
   "
   [peligroso]="modalConfirmar() !== 'perfil'"

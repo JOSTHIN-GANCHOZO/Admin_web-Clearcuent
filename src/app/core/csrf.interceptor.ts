@@ -25,9 +25,16 @@ export const csrfInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(reqClonada).pipe(
     catchError((error: unknown) => {
+      const codigoError = (error instanceof HttpErrorResponse ? error.error?.error?.codigo : undefined) as
+        | string
+        | undefined;
+      const esClaveActualInvalida =
+        req.url.includes('/api/v1/web/auth/contrasena') && codigoError === 'credenciales_invalidas';
+
       if (
         error instanceof HttpErrorResponse &&
         error.status === 401 &&
+        !esClaveActualInvalida &&
         !req.url.includes('/api/v1/web/auth/login') &&
         !req.url.includes('/api/v1/web/auth/sesion')
       ) {
