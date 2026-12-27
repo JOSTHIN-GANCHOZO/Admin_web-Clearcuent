@@ -1,0 +1,126 @@
+@if (cargando()) {
+  <app-carga-pantalla
+    titulo="Cargando solicitudes"
+    detalle="Obteniendo peticiones de mejora de comerciantes..."
+  />
+} @else {
+  <section class="adm-sol-page">
+    <header class="page-head">
+      <div>
+        <h1>Solicitudes de comerciantes ({{ total() }})</h1>
+        <p>Revisa sugerencias de mejora, nuevas funciones o reportes enviados por los usuarios.</p>
+      </div>
+      <div class="filters">
+        <select
+          aria-label="Filtrar por estado"
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="cambiarFiltro($event)"
+        >
+          <option value="todas">Todas</option>
+          <option value="pendiente">Pendientes</option>
+          <option value="en_revision">En revisión</option>
+          <option value="implementada">Implementadas</option>
+          <option value="descartada">Descartadas</option>
+        </select>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="alert-error">{{ error() }}</div>
+    }
+
+    @if (solicitudes().length === 0) {
+      <div class="panel-card">
+        <p class="empty-text">No hay solicitudes para el filtro seleccionado.</p>
+      </div>
+    } @else {
+      <div class="sol-grid">
+        @for (s of solicitudes(); track s.id) {
+          <article class="panel-card sol-card">
+            <div class="sol-top">
+              <div class="sol-badges">
+                <span class="cc-badge cc-badge-muted">{{ etiquetaCategoria(s.categoria) }}</span>
+                <span
+                  class="cc-badge"
+                  [class.cc-badge-success]="s.estado === 'implementada'"
+                  [class.cc-badge-warning]="s.estado === 'en_revision'"
+                  [class.cc-badge-muted]="s.estado === 'pendiente' || s.estado === 'descartada'"
+                >
+                  {{ etiquetaEstado(s.estado) }}
+                </span>
+              </div>
+              <span class="sol-date">{{ fechaCorta(s.creado_en) }}</span>
+            </div>
+
+            <h3>{{ s.titulo }}</h3>
+            <p class="sol-desc">{{ s.descripcion }}</p>
+
+            <div class="sol-meta">
+              <strong>{{ s.comerciante_negocio }}</strong> · {{ s.comerciante_nombre }}
+              @if (s.comerciante_correo) {
+                <span>({{ s.comerciante_correo }})</span>
+              }
+            </div>
+
+            @if (s.nota_admin) {
+              <div class="sol-nota">
+                <strong>Nota:</strong> {{ s.nota_admin }}
+              </div>
+            }
+
+            <div class="sol-actions">
+              <button type="button" class="cc-btn cc-btn-secondary" (click)="abrirGestion(s)">
+                Gestionar estado
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+
+    @if (editando(); as item) {
+      <div class="modal-backdrop" (click)="cerrarGestion()">
+        <div class="modal-box" (click)="$event.stopPropagation()">
+          <h2>Gestionar solicitud</h2>
+          <p class="modal-sub">{{ item.titulo }} — {{ item.comerciante_negocio }}</p>
+          <div class="field">
+            <label for="adm-est">Estado</label>
+            <select
+              id="adm-est"
+              [ngModel]="nuevoEstado()"
+              (ngModelChange)="nuevoEstado.set($event)"
+            >
+              <option value="pendiente">Pendiente</option>
+              <option value="en_revision">En revisión</option>
+              <option value="implementada">Implementada</option>
+              <option value="descartada">Descartada</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="adm-nota">Respuesta / nota para el comerciante (opcional)</label>
+            <textarea
+              id="adm-nota"
+              rows="4"
+              maxlength="500"
+              [ngModel]="nuevaNota()"
+              (ngModelChange)="nuevaNota.set($event)"
+            ></textarea>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="cc-btn cc-btn-secondary" (click)="cerrarGestion()">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="cc-btn cc-btn-primary"
+              [disabled]="guardando()"
+              (click)="guardarGestion()"
+            >
+              {{ guardando() ? 'Guardando...' : 'Guardar cambios' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+}

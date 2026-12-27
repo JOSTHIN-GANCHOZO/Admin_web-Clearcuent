@@ -1,0 +1,109 @@
+@if (cargando()) {
+  <app-carga-pantalla
+    titulo="Cargando solicitudes"
+    detalle="Obteniendo tus sugerencias y reportes..."
+  />
+} @else {
+  <section class="sol-page">
+    <header class="page-head">
+      <div>
+        <h1>Sugerencias y mejoras</h1>
+        <p>Envía ideas, mejoras o reportes directamente al administrador de ClearCuent.</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="alert-error">{{ error() }}</div>
+    }
+
+    <div class="sol-grid">
+      <section class="panel-card">
+        <h2>Nueva solicitud</h2>
+        <form class="sol-form" (ngSubmit)="enviar()" novalidate>
+          <div class="field">
+            <label for="sol-cat">Tipo de solicitud</label>
+            <select
+              id="sol-cat"
+              name="categoria"
+              [ngModel]="categoria()"
+              (ngModelChange)="categoria.set($event)"
+            >
+              <option value="mejora">Mejora de función existente</option>
+              <option value="nueva_funcion">Nueva función</option>
+              <option value="fallo">Reportar fallo</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="sol-titulo">Título corto (mín. 3 caracteres)</label>
+            <input
+              id="sol-titulo"
+              name="titulo"
+              type="text"
+              maxlength="120"
+              placeholder="Ej. Exportar resumen mensual en PDF"
+              [ngModel]="titulo()"
+              (ngModelChange)="titulo.set($event)"
+            />
+          </div>
+
+          <div class="field">
+            <label for="sol-desc">Descripción (mín. 10 caracteres)</label>
+            <textarea
+              id="sol-desc"
+              name="descripcion"
+              rows="5"
+              maxlength="1000"
+              placeholder="Cuéntanos qué necesitas y cómo ayudaría a tu negocio..."
+              [ngModel]="descripcion()"
+              (ngModelChange)="descripcion.set($event)"
+            ></textarea>
+          </div>
+
+          <p class="sol-date">Puedes enviar hasta <strong>3 solicitudes cada 24 horas</strong>.</p>
+
+          <button
+            type="submit"
+            class="cc-btn cc-btn-primary"
+            [disabled]="enviando() || !valido()"
+          >
+            {{ enviando() ? 'Enviando...' : 'Enviar solicitud' }}
+          </button>
+        </form>
+      </section>
+
+      <section class="panel-card">
+        <h2>Mis solicitudes ({{ solicitudes().length }})</h2>
+        @if (solicitudes().length === 0) {
+          <p class="empty-text">Aún no has enviado solicitudes.</p>
+        } @else {
+          <div class="sol-list">
+            @for (s of solicitudes(); track s.id) {
+              <article class="sol-item">
+                <div class="sol-item-head">
+                  <span class="cc-badge cc-badge-muted">{{ etiquetaCategoria(s.categoria) }}</span>
+                  <span
+                    class="cc-badge"
+                    [class.cc-badge-success]="s.estado === 'implementada'"
+                    [class.cc-badge-warning]="s.estado === 'en_revision'"
+                    [class.cc-badge-muted]="s.estado === 'pendiente' || s.estado === 'descartada'"
+                  >
+                    {{ etiquetaEstado(s.estado) }}
+                  </span>
+                </div>
+                <h3>{{ s.titulo }}</h3>
+                <p class="sol-desc">{{ s.descripcion }}</p>
+                @if (s.nota_admin) {
+                  <div class="sol-nota">
+                    <strong>Respuesta del administrador:</strong> {{ s.nota_admin }}
+                  </div>
+                }
+                <span class="sol-date">{{ fechaCorta(s.creado_en) }}</span>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  </section>
+}

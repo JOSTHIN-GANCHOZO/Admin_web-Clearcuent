@@ -204,3 +204,24 @@ export interface ListaCuentasAdmin {
     totalPaginas: number;
   };
 }
+
+export type CategoriaSolicitudWeb = 'nueva_funcion' | 'mejora' | 'fallo';
+export type EstadoSolicitudWeb = 'pendiente' | 'en_revision' | 'implementada' | 'descartada';
+
+export interface SolicitudMejoraWeb {
+  id: string;
+  usuario_id: string;
+  categoria: CategoriaSolicitudWeb;
+  titulo: string;
+  descripcion: string;
+  estado: EstadoSolicitudWeb;
+  nota_admin: string | null;
+  creado_en: string;
+  actualizado_en: string;
+}
+
+export interface SolicitudMejoraAdminWeb extends SolicitudMejoraWeb {
+  comerciante_nombre: string;
+  comerciante_negocio: string;
+  comerciante_correo: string;
+}

@@ -1,0 +1,26 @@
+.adm-sol-page { display: flex; flex-direction: column; gap: 20px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.page-head h1 { margin: 0; font-size: 1.5rem; color: var(--cc-text); }
+.page-head p { margin: 4px 0 0; color: var(--cc-text-secondary); font-size: 0.92rem; }
+.filters select { border: 1px solid var(--cc-border); border-radius: 10px; padding: 8px 12px; background: var(--cc-surface); color: var(--cc-text); font: inherit; }
+.panel-card { background: var(--cc-surface); border: 1px solid var(--cc-border); border-radius: 16px; padding: 18px; }
+.sol-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.sol-card { display: flex; flex-direction: column; gap: 10px; }
+.sol-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sol-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.sol-date { font-size: 0.78rem; color: var(--cc-text-muted); }
+.sol-card h3 { margin: 0; font-size: 1.02rem; color: var(--cc-text); }
+.sol-desc { margin: 0; font-size: 0.9rem; color: var(--cc-text-secondary); white-space: pre-wrap; }
+.sol-meta { font-size: 0.84rem; color: var(--cc-text-secondary); }
+.sol-nota { background: var(--cc-bg); border-left: 3px solid var(--cc-primary); padding: 8px 10px; border-radius: 6px; font-size: 0.85rem; }
+.sol-actions { margin-top: auto; padding-top: 6px; }
+.empty-text { margin: 0; color: var(--cc-text-secondary); }
+.alert-error { background: var(--cc-error-bg, #fee2e2); color: var(--cc-error, #b91c1c); padding: 12px; border-radius: 10px; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+.modal-box { background: var(--cc-surface); border: 1px solid var(--cc-border); border-radius: 16px; padding: 20px; width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 12px; }
+.modal-box h2 { margin: 0; font-size: 1.15rem; }
+.modal-sub { margin: 0; color: var(--cc-text-secondary); font-size: 0.88rem; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 0.84rem; font-weight: 600; color: var(--cc-text-secondary); }
+.field select, .field textarea { border: 1px solid var(--cc-border); border-radius: 10px; padding: 10px 12px; background: var(--cc-bg); color: var(--cc-text); font: inherit; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
