@@ -50,7 +50,7 @@
       />
     </div>
   } @else {
-    <div class="login-shell">
+    <div class="login-shell" [class.is-registro]="esRegistro()">
       <aside class="login-showcase" aria-hidden="true">
         <p class="showcase-tagline">
           Cuentas claras, cobros al día — gestión inteligente de fiados y abonos.
@@ -181,6 +181,19 @@
           <div class="login-header">
             @if (modo() === 'login') {
               <h1>Iniciar sesión</h1>
+            } @else if (modo() === 'reg_correo' || modo() === 'reg_codigo' || modo() === 'reg_datos') {
+              <h1>Crear cuenta</h1>
+              <p>
+                @if (modo() === 'reg_correo') {
+                  Paso 1 de 3 · Verifica tu correo electrónico
+                } @else if (modo() === 'reg_codigo') {
+                  Paso 2 de 3 · Ingresa el código de 6 dígitos enviado a {{ correo().trim() }}
+                } @else {
+                  Paso 3 de 3 · Completa los datos de tu negocio
+                }
+              </p>
+            } @else if (modo() === 'google_negocio') {
+              <h1>Completa tu negocio</h1>
             } @else {
               <h1>Recuperar contraseña</h1>
               <p>
@@ -305,6 +318,254 @@
                   </div>
                 </div>
               }
+
+              <button type="button" class="link-btn link-center" (click)="abrirRegistro()">
+                ¿No tienes cuenta? Crear cuenta gratis
+              </button>
+            </form>
+          } @else if (modo() === 'reg_correo') {
+            <form class="login-form" autocomplete="off" (ngSubmit)="solicitarVerificacionRegistro()" novalidate>
+              <div class="field">
+                <label for="reg-correo">Correo electrónico</label>
+                <div class="input-shell">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="3" />
+                    <path d="m4 7 8 6 8-6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <input
+                    id="reg-correo"
+                    name="regCorreo"
+                    type="email"
+                    ccSinAutocompletado
+                    class="cc-input input-with-icon"
+                    [class.cc-input-error]="errorCorreo() !== null"
+                    placeholder="tu@correo.com"
+                    [ngModel]="correo()"
+                    (ngModelChange)="correo.set($event)"
+                    (blur)="correoTocado.set(true)"
+                    required
+                  />
+                </div>
+                @if (errorCorreo(); as errCorreo) {
+                  <span class="cc-field-error">{{ errCorreo }}</span>
+                }
+              </div>
+
+              <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+                Enviar código de verificación
+              </button>
+
+              @if (googleDisponible()) {
+                <div class="google-section">
+                  <div class="google-divider">
+                    <span>o regístrate rápido con Google</span>
+                  </div>
+                  <div class="google-btn-shell">
+                    <div class="google-custom-btn" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+                        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+                      </svg>
+                      <span>Continuar con Google</span>
+                    </div>
+                    <div #googleBtnHost class="google-gsi-overlay"></div>
+                  </div>
+                </div>
+              }
+
+              <button type="button" class="link-btn link-center" (click)="volverALogin()">
+                Ya tengo cuenta · Iniciar sesión
+              </button>
+            </form>
+          } @else if (modo() === 'reg_codigo') {
+            <form class="login-form" autocomplete="off" (ngSubmit)="verificarCodigoRegistro()" novalidate>
+              <div class="field">
+                <label for="reg-codigo-0">Código de verificación</label>
+                <div class="otp-grid" #regOtpGrid (paste)="onDigitoPaste($event, regOtpGrid)">
+                  @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+                    <input
+                      [id]="'reg-codigo-' + i"
+                      [name]="'reg-codigo-' + i"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="1"
+                      class="cc-input otp-box"
+                      [class.cc-input-error]="errorCodigo() !== null"
+                      [attr.aria-label]="'Dígito ' + (i + 1) + ' de 6'"
+                      [attr.autocomplete]="i === 0 ? 'one-time-code' : 'off'"
+                      [value]="digitosCodigo()[i]"
+                      (input)="onDigitoInput(i, $event, regOtpGrid)"
+                      (keydown)="onDigitoKeydown(i, $event, regOtpGrid)"
+                      (blur)="recuperacionTocada.set(true)"
+                    />
+                  }
+                </div>
+                @if (errorCodigo(); as errCod) {
+                  <span class="cc-field-error">{{ errCod }}</span>
+                }
+              </div>
+              <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+                Verificar código
+              </button>
+              <button type="button" class="link-btn link-center" (click)="modo.set('reg_correo')">
+                Cambiar correo
+              </button>
+            </form>
+          } @else if (modo() === 'reg_datos') {
+            <form class="login-form" autocomplete="off" (ngSubmit)="completarRegistroWeb()" novalidate>
+              <div class="field">
+                <label for="reg-nombre">Nombre y apellido</label>
+                <div class="input-shell">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20a8 8 0 0 1 16 0" stroke-linecap="round" />
+                  </svg>
+                  <input
+                    id="reg-nombre"
+                    name="regNombre"
+                    type="text"
+                    ccSinAutocompletado
+                    class="cc-input input-with-icon"
+                    [class.cc-input-error]="errorNombreReg() !== null"
+                    maxlength="120"
+                    placeholder="Ej. María López"
+                    [ngModel]="regNombre()"
+                    (ngModelChange)="regNombre.set($event)"
+                    (blur)="regTocado.set(true)"
+                    required
+                  />
+                </div>
+                @if (errorNombreReg(); as errNom) {
+                  <span class="cc-field-error">{{ errNom }}</span>
+                }
+              </div>
+
+              <div class="field">
+                <label for="reg-negocio">Nombre del negocio</label>
+                <div class="input-shell">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M3 9l1.5-4.5h15L21 9v1a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-3-1Z" stroke-linejoin="round" />
+                    <path d="M5 12v8h14v-8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <input
+                    id="reg-negocio"
+                    name="regNegocio"
+                    type="text"
+                    ccSinAutocompletado
+                    class="cc-input input-with-icon"
+                    [class.cc-input-error]="errorNegocioReg() !== null"
+                    maxlength="80"
+                    placeholder="Ej. Tienda La Esquina"
+                    [ngModel]="regNegocio()"
+                    (ngModelChange)="regNegocio.set($event)"
+                    (blur)="regTocado.set(true)"
+                    required
+                  />
+                </div>
+                @if (errorNegocioReg(); as errNeg) {
+                  <span class="cc-field-error">{{ errNeg }}</span>
+                }
+              </div>
+
+              <div class="field">
+                <label for="reg-clave">Contraseña</label>
+                <div class="input-shell">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="4" y="10" width="16" height="10" rx="2.5" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke-linecap="round" />
+                  </svg>
+                  <input
+                    id="reg-clave"
+                    name="regClave"
+                    ccSinAutocompletado
+                    [type]="mostrarRegClave() ? 'text' : 'password'"
+                    class="cc-input input-with-icon input-with-eye"
+                    [class.cc-input-error]="errorNuevaClave() !== null"
+                    placeholder="Ingresa tu contraseña"
+                    [ngModel]="nuevaContrasena()"
+                    (ngModelChange)="nuevaContrasena.set($event)"
+                    (blur)="recuperacionTocada.set(true)"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="eye-btn"
+                    [attr.aria-label]="mostrarRegClave() ? 'Ocultar contraseña' : 'Ver contraseña'"
+                    (click)="mostrarRegClave.set(!mostrarRegClave())"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M1.5 12C2.7 8.6 6.8 4.9 12 4.9s9.3 3.7 10.5 7.1c-1.2 3.4-5.3 7.1-10.5 7.1S2.7 15.4 1.5 12Z" stroke-linejoin="round" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+                @if (errorNuevaClave(); as errNueva) {
+                  <span class="cc-field-error">{{ errNueva }}</span>
+                }
+              </div>
+
+              <div class="field">
+                <label for="reg-conf">Confirmar contraseña</label>
+                <div class="input-shell">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="4" y="10" width="16" height="10" rx="2.5" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke-linecap="round" />
+                  </svg>
+                  <input
+                    id="reg-conf"
+                    name="regConf"
+                    ccSinAutocompletado
+                    [type]="mostrarRegConf() ? 'text' : 'password'"
+                    class="cc-input input-with-icon input-with-eye"
+                    [class.cc-input-error]="errorConfirmarClave() !== null"
+                    placeholder="Repite tu contraseña"
+                    [ngModel]="confirmarContrasena()"
+                    (ngModelChange)="confirmarContrasena.set($event)"
+                    (blur)="recuperacionTocada.set(true)"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="eye-btn"
+                    [attr.aria-label]="mostrarRegConf() ? 'Ocultar confirmación' : 'Ver confirmación'"
+                    (click)="mostrarRegConf.set(!mostrarRegConf())"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M1.5 12C2.7 8.6 6.8 4.9 12 4.9s9.3 3.7 10.5 7.1c-1.2 3.4-5.3 7.1-10.5 7.1S2.7 15.4 1.5 12Z" stroke-linejoin="round" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+                @if (errorConfirmarClave(); as errConf) {
+                  <span class="cc-field-error">{{ errConf }}</span>
+                }
+                <ul class="requisitos-clave" aria-live="polite">
+                  @for (req of requisitosNuevaClave(); track req.etiqueta) {
+                    <li [class.req-cumplido]="req.cumplido">
+                      <span class="req-icono">{{ req.cumplido ? '✓' : '○' }}</span>
+                      <span>{{ req.etiqueta }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+
+              <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.8rem;color:var(--cc-text-secondary);cursor:pointer;">
+                <input
+                  type="checkbox"
+                  name="regLegal"
+                  [ngModel]="regAceptaLegal()"
+                  (ngModelChange)="regAceptaLegal.set($event)"
+                />
+                <span>Acepto los términos de uso, política de privacidad y declaro ser mayor de edad.</span>
+              </label>
+              <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+                Crear cuenta
+              </button>
+              <button type="button" class="link-btn link-center" (click)="volverALogin()">
+                Cancelar y volver
+              </button>
             </form>
           } @else if (modo() === 'google_negocio') {
             <form class="login-form" autocomplete="off" (ngSubmit)="completarRegistroGoogle()" novalidate>
@@ -465,7 +726,7 @@
 
         <footer class="panel-footer">
           <span>© 2026 ClearCuent</span>
-          <span>Portal administrativo · Web</span>
+          <span>ClearCuent · Web</span>
         </footer>
       </section>
     </div>
