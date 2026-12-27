@@ -416,3 +416,46 @@
   gap: 0.1rem;
   min-width: 0;
 }
+
+.code-pill {
+  display: inline-block;
+  margin-top: 0.2rem;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--cc-surface-alt);
+  border: 1px solid var(--cc-border);
+  color: var(--cc-text-muted);
+}
+
+.price-sub {
+  font-size: 0.72rem;
+  color: var(--cc-text-muted);
+  margin-top: 0.15rem;
+}
+
+.price-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.margin-pill {
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  background: var(--cc-primary-soft);
+  color: var(--cc-primary-hover);
+  font-size: 0.8rem;
+}
+
+.margin-pill-neg {
+  background: var(--cc-danger-soft);
+  color: var(--cc-danger);
+}
+
+@media (max-width: 520px) {
+  .price-grid {
+    grid-template-columns: 1fr;
+  }
+}

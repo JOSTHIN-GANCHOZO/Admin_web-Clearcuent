@@ -42,8 +42,10 @@ export class CatalogoComponent implements OnInit {
   readonly guardandoProducto = signal(false);
   readonly formError = signal<string | null>(null);
 
+  readonly formCodigo = signal('');
   readonly formNombre = signal('');
   readonly formPrecioDolares = signal('');
+  readonly formPrecioCostoDolares = signal('');
   readonly formCategoria = signal('');
   readonly formActivo = signal(true);
   readonly formControlarStock = signal(false);
@@ -55,8 +57,10 @@ export class CatalogoComponent implements OnInit {
     nombre: string;
   } | null>(null);
   readonly formImagenError = signal<string | null>(null);
+  readonly codigoTocado = signal(false);
   readonly nombreTocado = signal(false);
   readonly precioTocado = signal(false);
+  readonly precioCostoTocado = signal(false);
   readonly categoriaTocada = signal(false);
   readonly stockTocado = signal(false);
   readonly stockMinimoTocado = signal(false);
@@ -88,6 +92,12 @@ export class CatalogoComponent implements OnInit {
   } | null>(null);
   readonly procesandoConfirmacion = signal(false);
 
+  readonly errorCodigo = computed(() => {
+    if (!this.codigoTocado()) return null;
+    if (this.formCodigo().trim().length > 60) return 'El código no puede superar los 60 caracteres.';
+    return null;
+  });
+
   readonly errorNombre = computed(() => {
     if (!this.nombreTocado()) return null;
     const limpio = this.formNombre().trim();
@@ -104,6 +114,18 @@ export class CatalogoComponent implements OnInit {
     const centavos = Math.round(Number(texto.replace(',', '.')) * 100);
     if (!Number.isSafeInteger(centavos) || centavos <= 0) {
       return 'El precio debe ser mayor a $0.00.';
+    }
+    return null;
+  });
+
+  readonly errorPrecioCosto = computed(() => {
+    if (!this.precioCostoTocado()) return null;
+    const texto = this.formPrecioCostoDolares().trim();
+    if (!texto) return null;
+    if (!PRECIO_REGEX.test(texto)) return 'Usa un número válido con hasta 2 decimales (ej. 1.75).';
+    const centavos = Math.round(Number(texto.replace(',', '.')) * 100);
+    if (!Number.isSafeInteger(centavos) || centavos < 0) {
+      return 'El precio de importe no puede ser negativo.';
     }
     return null;
   });
@@ -131,14 +153,34 @@ export class CatalogoComponent implements OnInit {
     return null;
   });
 
+  readonly margenFormulario = computed(() => {
+    const ventaTxt = this.formPrecioDolares().trim();
+    const costoTxt = this.formPrecioCostoDolares().trim();
+    if (!PRECIO_REGEX.test(ventaTxt) || !PRECIO_REGEX.test(costoTxt)) return null;
+    const venta = Math.round(Number(ventaTxt.replace(',', '.')) * 100);
+    const costo = Math.round(Number(costoTxt.replace(',', '.')) * 100);
+    if (venta <= 0 || costo < 0) return null;
+    const ganancia = venta - costo;
+    const porcentaje = Math.round((ganancia / venta) * 100);
+    return { ganancia, porcentaje };
+  });
+
   readonly formularioProductoValido = computed(() => {
+    const codigo = this.formCodigo().trim();
     const nombre = this.formNombre().trim();
     const precioTxt = this.formPrecioDolares().trim();
+    const costoTxt = this.formPrecioCostoDolares().trim();
     const cat = this.formCategoria().trim();
+    if (codigo.length > 60) return false;
     if (!nombre || nombre.length > 120) return false;
     if (!PRECIO_REGEX.test(precioTxt)) return false;
     const centavos = Math.round(Number(precioTxt.replace(',', '.')) * 100);
     if (!Number.isSafeInteger(centavos) || centavos <= 0) return false;
+    if (costoTxt) {
+      if (!PRECIO_REGEX.test(costoTxt)) return false;
+      const costoCentavos = Math.round(Number(costoTxt.replace(',', '.')) * 100);
+      if (!Number.isSafeInteger(costoCentavos) || costoCentavos < 0) return false;
+    }
     if (cat.length > 80) return false;
     if (this.formControlarStock()) {
       if (!ENTERO_REGEX.test(String(this.formStock() ?? '').trim())) return false;
@@ -200,6 +242,7 @@ export class CatalogoComponent implements OnInit {
       if (!q) return true;
       return (
         p.nombre.toLowerCase().includes(q) ||
+        (p.codigo ?? '').toLowerCase().includes(q) ||
         (p.categoria ?? '').toLowerCase().includes(q)
       );
     });
@@ -250,15 +293,19 @@ export class CatalogoComponent implements OnInit {
 
   abrirNuevoProducto(): void {
     this.productoEditando.set(null);
+    this.formCodigo.set('');
     this.formNombre.set('');
     this.formPrecioDolares.set('');
+    this.formPrecioCostoDolares.set('');
     this.formCategoria.set('');
     this.formActivo.set(true);
     this.formControlarStock.set(false);
     this.formStock.set('0');
     this.formStockMinimo.set('');
+    this.codigoTocado.set(false);
     this.nombreTocado.set(false);
     this.precioTocado.set(false);
+    this.precioCostoTocado.set(false);
     this.categoriaTocada.set(false);
     this.stockTocado.set(false);
     this.stockMinimoTocado.set(false);
@@ -272,15 +319,23 @@ export class CatalogoComponent implements OnInit {
   abrirEditarProducto(producto: ProductoCatalogo): void {
     this.duplicadoDetectado.set(null);
     this.productoEditando.set(producto);
+    this.formCodigo.set(producto.codigo ?? '');
     this.formNombre.set(producto.nombre);
     this.formPrecioDolares.set((Number(producto.precio) / 100).toFixed(2));
+    this.formPrecioCostoDolares.set(
+      producto.precio_costo !== null && producto.precio_costo !== undefined
+        ? (Number(producto.precio_costo) / 100).toFixed(2)
+        : '',
+    );
     this.formCategoria.set(producto.categoria ?? '');
     this.formActivo.set(producto.activo);
     this.formControlarStock.set(producto.stock !== null);
     this.formStock.set(producto.stock !== null ? String(producto.stock) : '0');
     this.formStockMinimo.set(producto.stock_minimo !== null ? String(producto.stock_minimo) : '');
+    this.codigoTocado.set(false);
     this.nombreTocado.set(false);
     this.precioTocado.set(false);
+    this.precioCostoTocado.set(false);
     this.categoriaTocada.set(false);
     this.stockTocado.set(false);
     this.stockMinimoTocado.set(false);
@@ -339,8 +394,10 @@ export class CatalogoComponent implements OnInit {
   }
 
   async guardarProducto(): Promise<void> {
+    this.codigoTocado.set(true);
     this.nombreTocado.set(true);
     this.precioTocado.set(true);
+    this.precioCostoTocado.set(true);
     this.categoriaTocada.set(true);
     this.stockTocado.set(true);
     this.stockMinimoTocado.set(true);
@@ -377,8 +434,11 @@ export class CatalogoComponent implements OnInit {
   }
 
   private async ejecutarGuardarProducto(): Promise<void> {
+    const codigo = this.formCodigo().trim() || null;
     const nombre = this.formNombre().trim();
     const precioCentavos = Math.round(Number(this.formPrecioDolares().trim().replace(',', '.')) * 100);
+    const costoTxt = this.formPrecioCostoDolares().trim();
+    const precio_costo = costoTxt ? Math.round(Number(costoTxt.replace(',', '.')) * 100) : null;
     const categoria = this.formCategoria().trim() || null;
     const stock = this.formControlarStock() ? Number(String(this.formStock() ?? '').trim()) : null;
     const stockMinimoTxt = String(this.formStockMinimo() ?? '').trim();
@@ -391,8 +451,10 @@ export class CatalogoComponent implements OnInit {
       const editando = this.productoEditando();
       if (editando) {
         let actualizado = await this.catalogoService.editar(editando.id, {
+          codigo,
           nombre,
           precio: precioCentavos,
+          precio_costo,
           categoria,
           activo: this.formActivo(),
           stock,
@@ -423,8 +485,10 @@ export class CatalogoComponent implements OnInit {
         this.toastService.exito(`Producto "${actualizado.nombre}" actualizado.`, 'Catálogo');
       } else {
         let creado = await this.catalogoService.crear({
+          codigo,
           nombre,
           precio: precioCentavos,
+          precio_costo,
           categoria,
           stock,
           stock_minimo,

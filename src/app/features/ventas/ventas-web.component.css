@@ -201,6 +201,7 @@
 
 .detail-hero {
   position: relative;
+  flex-shrink: 0;
   overflow: hidden;
   padding: 1.4rem 1.6rem 1.25rem;
   background: linear-gradient(145deg, #06251c 0%, #093b2d 58%, #041913 100%);
@@ -233,6 +234,8 @@
 }
 
 .detail-identity {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -259,20 +262,31 @@
 }
 
 .detail-status {
-  padding: 0.3rem 0.8rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.34rem 0.85rem;
   border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   text-transform: capitalize;
-  background: rgba(41, 201, 137, 0.18);
-  border: 1px solid rgba(41, 201, 137, 0.38);
-  color: #9ff5cf;
+  background: #29c989;
+  color: #04251a;
+  box-shadow: 0 4px 12px rgba(41, 201, 137, 0.28);
+}
+
+.detail-status-warn {
+  background: #fde68a;
+  color: #78350f;
+  box-shadow: 0 4px 12px rgba(253, 230, 138, 0.22);
 }
 
 .detail-status-danger {
-  background: rgba(240, 106, 106, 0.18);
-  border-color: rgba(240, 106, 106, 0.42);
-  color: #ffc2c2;
+  background: #fecaca;
+  color: #7f1d1d;
+  box-shadow: 0 4px 12px rgba(254, 202, 202, 0.22);
 }
 
 .detail-totals {
@@ -316,6 +330,7 @@
 
 .detail-body {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   padding: 1.25rem 1.6rem;
   display: flex;
@@ -399,6 +414,7 @@
 }
 
 .detail-footer {
+  flex-shrink: 0;
   padding: 0.95rem 1.6rem 1.25rem;
   border-top: 1px solid var(--cc-border-soft);
   background: var(--cc-surface);
