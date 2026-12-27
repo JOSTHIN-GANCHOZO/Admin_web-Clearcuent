@@ -95,6 +95,44 @@ export class AuthService {
     return sesion;
   }
 
+  async loginGoogle(
+    idToken: string,
+    negocio?: string,
+  ): Promise<
+    | { requiereRegistro: true; perfilGoogle: { nombre: string; correo: string } }
+    | { requiereRegistro: false; sesion: SesionWeb }
+  > {
+    const csrfResp = await firstValueFrom(
+      this.http.get<{ tokenCsrf: string }>('/api/v1/web/auth/csrf', { withCredentials: true }),
+    );
+    this.csrfEnMemoria = csrfResp.tokenCsrf;
+
+    const resp = await firstValueFrom(
+      this.http.post<
+        | { requiereRegistro: true; perfilGoogle: { nombre: string; correo: string } }
+        | ({ requiereRegistro: false } & SesionWeb)
+      >(
+        '/api/v1/web/auth/google',
+        { idToken, ...(negocio ? { negocio } : {}) },
+        { withCredentials: true },
+      ),
+    );
+
+    if (resp.requiereRegistro) {
+      return resp;
+    }
+
+    const sesion: SesionWeb = {
+      usuario: resp.usuario,
+      tokenCsrf: resp.tokenCsrf,
+      expiraEn: resp.expiraEn,
+    };
+    this.csrfEnMemoria = sesion.tokenCsrf;
+    this.sesionSignal.set(sesion);
+    this.sesionVerificadaSignal.set(true);
+    return { requiereRegistro: false, sesion };
+  }
+
   async logout(): Promise<void> {
     try {
       await firstValueFrom(
