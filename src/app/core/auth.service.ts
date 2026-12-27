@@ -133,6 +133,33 @@ export class AuthService {
     return { requiereRegistro: false, sesion };
   }
 
+  async registrarWeb(payload: {
+    nombre: string;
+    negocio: string;
+    correo: string;
+    comprobanteVerificacion: string;
+    contrasena: string;
+    confirmarContrasena: string;
+    aceptaPolitica: true;
+    aceptaTerminos: true;
+    declaraMayoriaEdad: true;
+  }): Promise<SesionWeb> {
+    const csrfResp = await firstValueFrom(
+      this.http.get<{ tokenCsrf: string }>('/api/v1/web/auth/csrf', { withCredentials: true }),
+    );
+    this.csrfEnMemoria = csrfResp.tokenCsrf;
+
+    const sesion = await firstValueFrom(
+      this.http.post<SesionWeb>('/api/v1/web/auth/registro', payload, {
+        withCredentials: true,
+      }),
+    );
+    this.csrfEnMemoria = sesion.tokenCsrf;
+    this.sesionSignal.set(sesion);
+    this.sesionVerificadaSignal.set(true);
+    return sesion;
+  }
+
   async logout(): Promise<void> {
     try {
       await firstValueFrom(

@@ -62,7 +62,7 @@
   min-height: 480px;
   border-radius: 28px;
   display: grid;
-  grid-template-columns: 1.04fr 1fr;
+  grid-template-columns: 1fr 1fr;
   overflow: hidden;
   background: #06251c;
   box-shadow:
@@ -70,8 +70,16 @@
     0 0 0 1px rgba(41, 201, 137, 0.14);
 }
 
+.login-showcase,
+.login-panel {
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
 .login-showcase {
   position: relative;
+  z-index: 2;
+  transform: translateX(100%);
   background: linear-gradient(155deg, #06251c 0%, #093b2d 55%, #041913 100%);
   color: #f5fff9;
   padding: 1.5rem 2rem 0;
@@ -515,10 +523,21 @@
   }
 
   .login-panel {
+    transform: none !important;
     border-radius: 26px;
     padding: 1.75rem 1.5rem;
     box-shadow: none;
   }
+}
+
+.login-panel {
+  z-index: 1;
+  transform: translateX(-100%);
+}
+
+.login-shell.is-registro .login-showcase,
+.login-shell.is-registro .login-panel {
+  transform: translateX(0);
 }
 
 @media (prefers-reduced-motion: reduce) {

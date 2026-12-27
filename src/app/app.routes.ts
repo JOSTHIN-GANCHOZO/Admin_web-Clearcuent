@@ -8,6 +8,7 @@ import { ClientesWebComponent } from './features/clientes/clientes-web.component
 import { ConfiguracionWebComponent } from './features/configuracion/configuracion-web.component';
 import { CuentaWebComponent } from './features/cuenta/cuenta-web.component';
 import { EgresosWebComponent } from './features/egresos/egresos-web.component';
+import { LandingComponent } from './features/landing/landing.component';
 import { LoginComponent } from './features/login/login.component';
 import { PanelComercioComponent } from './features/panel/panel-comercio.component';
 import { SolicitudesWebComponent } from './features/solicitudes/solicitudes-web.component';
@@ -15,6 +16,11 @@ import { VentasWebComponent } from './features/ventas/ventas-web.component';
 import { PortalShellComponent } from './layout/portal-shell.component';
 
 export const routes: Routes = [
+  {
+    path: 'inicio',
+    component: LandingComponent,
+    canActivate: [invitadoGuard],
+  },
   {
     path: 'login',
     component: LoginComponent,

@@ -44,7 +44,7 @@ export const inicioPorDefectoGuard: CanActivateFn = async () => {
   const router = inject(Router);
   const sesion = await authService.asegurarSesionVerificada();
   if (!sesion) {
-    return router.parseUrl('/login');
+    return router.parseUrl('/inicio');
   }
   return router.parseUrl(authService.rutaInicioPorRol(sesion.usuario.rol));
 };

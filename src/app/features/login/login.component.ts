@@ -12,7 +12,15 @@ import { SinAutocompletadoInicialDirective } from '../../shared/directives/sin-a
 import { TemaBotonComponent } from '../../shared/tema-boton/tema-boton.component';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-type ModoLogin = 'login' | 'solicitar' | 'codigo' | 'nueva' | 'google_negocio';
+type ModoLogin =
+  | 'login'
+  | 'solicitar'
+  | 'codigo'
+  | 'nueva'
+  | 'google_negocio'
+  | 'reg_correo'
+  | 'reg_codigo'
+  | 'reg_datos';
 
 @Component({
   selector: 'app-login',
@@ -31,19 +39,51 @@ export class LoginComponent implements AfterViewInit {
   private readonly gsiListo = signal(false);
 
   constructor() {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('registro') === '1' || params.get('modo') === 'registro') {
+        this.abrirRegistro();
+      }
+    }
     effect(() => {
       const esOscuro = this.temaService.oscuro();
-      if (this.gsiListo() && this.modo() === 'login') {
+      const modoActual = this.modo();
+      if (this.gsiListo() && (modoActual === 'login' || modoActual === 'reg_correo')) {
         setTimeout(() => this.renderizarBotonGoogle(esOscuro), 0);
       }
     });
   }
 
   readonly modo = signal<ModoLogin>('login');
+  readonly esRegistro = computed(
+    () => this.modo().startsWith('reg_') || this.modo() === 'google_negocio',
+  );
   readonly googleDisponible = signal(false);
   readonly googleTokenPendiente = signal<string | null>(null);
   readonly googleNombrePendiente = signal('');
   readonly negocioGoogle = signal('');
+  readonly regNombre = signal('');
+  readonly regNegocio = signal('');
+  readonly regAceptaLegal = signal(false);
+  readonly regTocado = signal(false);
+  readonly mostrarRegClave = signal(false);
+  readonly mostrarRegConf = signal(false);
+  private comprobanteRegistro = '';
+
+  readonly errorNombreReg = computed(() => {
+    if (!this.regTocado()) return null;
+    const v = this.regNombre().trim();
+    if (!v) return 'Ingresa tu nombre y apellido.';
+    if (v.split(/\s+/).length < 2) return 'Ingresa al menos un nombre y un apellido.';
+    return null;
+  });
+
+  readonly errorNegocioReg = computed(() => {
+    if (!this.regTocado()) return null;
+    const v = this.regNegocio().trim();
+    if (v.length < 2) return 'Ingresa el nombre de tu negocio (mínimo 2 caracteres).';
+    return null;
+  });
   readonly correo = signal('');
   readonly contrasena = signal('');
   readonly mostrarContrasena = signal(false);
@@ -129,6 +169,130 @@ export class LoginComponent implements AfterViewInit {
     this.error.set(null);
     this.aviso.set(null);
     this.modo.set('login');
+  }
+
+  abrirRegistro(): void {
+    this.error.set(null);
+    this.aviso.set(null);
+    this.correoTocado.set(false);
+    this.regTocado.set(false);
+    this.recuperacionTocada.set(false);
+    this.regNombre.set('');
+    this.regNegocio.set('');
+    this.nuevaContrasena.set('');
+    this.confirmarContrasena.set('');
+    this.codigo.set('');
+    this.comprobanteRegistro = '';
+    this.regAceptaLegal.set(false);
+    this.modo.set('reg_correo');
+  }
+
+  async solicitarVerificacionRegistro(): Promise<void> {
+    this.correoTocado.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+
+    const correo = this.correo().trim();
+    if (this.errorCorreo() !== null || !correo) {
+      return;
+    }
+
+    this.cargando.set(true);
+    try {
+      await firstValueFrom(
+        this.http.post('/api/v1/auth/registro/verificacion/solicitar', { correo }),
+      );
+      this.codigo.set('');
+      this.recuperacionTocada.set(false);
+      this.aviso.set('Te enviamos un código de 6 dígitos para verificar tu correo.');
+      this.modo.set('reg_codigo');
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        const msg = err.error?.error?.mensaje;
+        this.error.set(typeof msg === 'string' ? msg : 'No fue posible enviar el código.');
+      } else {
+        this.error.set('No fue posible conectar con el servidor.');
+      }
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  async verificarCodigoRegistro(): Promise<void> {
+    this.recuperacionTocada.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+    if (this.errorCodigo() !== null) return;
+
+    this.cargando.set(true);
+    try {
+      const correo = this.correo().trim();
+      const verif = await firstValueFrom(
+        this.http.post<{ datos: { comprobanteVerificacion: string } }>(
+          '/api/v1/auth/registro/verificacion/confirmar',
+          { correo, codigo: this.codigo().trim() },
+        ),
+      );
+      this.comprobanteRegistro = verif.datos.comprobanteVerificacion;
+      this.recuperacionTocada.set(false);
+      this.regTocado.set(false);
+      this.aviso.set('Correo verificado. Completa tus datos para finalizar.');
+      this.modo.set('reg_datos');
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        const msg = err.error?.error?.mensaje;
+        this.error.set(typeof msg === 'string' ? msg : 'El código no es válido o ha vencido.');
+      } else {
+        this.error.set('No fue posible conectar con el servidor.');
+      }
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  async completarRegistroWeb(): Promise<void> {
+    this.regTocado.set(true);
+    this.recuperacionTocada.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+
+    if (
+      this.errorNombreReg() !== null ||
+      this.errorNegocioReg() !== null ||
+      this.errorNuevaClave() !== null ||
+      this.errorConfirmarClave() !== null ||
+      !this.regAceptaLegal() ||
+      !this.comprobanteRegistro
+    ) {
+      this.error.set('Completa todos los campos, los requisitos de contraseña y acepta los términos.');
+      return;
+    }
+
+    this.cargando.set(true);
+    try {
+      const sesion = await this.authService.registrarWeb({
+        nombre: this.regNombre().trim(),
+        negocio: this.regNegocio().trim(),
+        correo: this.correo().trim(),
+        comprobanteVerificacion: this.comprobanteRegistro,
+        contrasena: this.nuevaContrasena(),
+        confirmarContrasena: this.confirmarContrasena(),
+        aceptaPolitica: true,
+        aceptaTerminos: true,
+        declaraMayoriaEdad: true,
+      });
+      this.toastService.exito('Cuenta de comercio creada con éxito.', '¡Bienvenido!');
+      await this.router.navigateByUrl(this.authService.rutaInicioPorRol(sesion.usuario.rol));
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        const msg = err.error?.error?.mensaje;
+        this.error.set(typeof msg === 'string' ? msg : 'No fue posible completar el registro.');
+      } else {
+        this.error.set('No fue posible conectar con el servidor.');
+      }
+    } finally {
+      this.cargando.set(false);
+    }
   }
 
   onDigitoInput(indice: number, evento: Event, contenedor: HTMLElement): void {
