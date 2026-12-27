@@ -1,17 +1,18 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
+import { TemaService } from '../../core/tema.service';
 import { ToastService } from '../../core/toast.service';
 import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
 import { SinAutocompletadoInicialDirective } from '../../shared/directives/sin-autocompletado-inicial.directive';
 import { TemaBotonComponent } from '../../shared/tema-boton/tema-boton.component';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-type ModoLogin = 'login' | 'solicitar' | 'codigo' | 'nueva';
+type ModoLogin = 'login' | 'solicitar' | 'codigo' | 'nueva' | 'google_negocio';
 
 @Component({
   selector: 'app-login',
@@ -20,13 +21,29 @@ type ModoLogin = 'login' | 'solicitar' | 'codigo' | 'nueva';
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
-export class LoginComponent {
+export class LoginComponent implements AfterViewInit {
   private readonly authService = inject(AuthService);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly temaService = inject(TemaService);
   private readonly toastService = inject(ToastService);
+  @ViewChild('googleBtnHost') googleBtnHost?: ElementRef<HTMLDivElement>;
+  private readonly gsiListo = signal(false);
+
+  constructor() {
+    effect(() => {
+      const esOscuro = this.temaService.oscuro();
+      if (this.gsiListo() && this.modo() === 'login') {
+        setTimeout(() => this.renderizarBotonGoogle(esOscuro), 0);
+      }
+    });
+  }
 
   readonly modo = signal<ModoLogin>('login');
+  readonly googleDisponible = signal(false);
+  readonly googleTokenPendiente = signal<string | null>(null);
+  readonly googleNombrePendiente = signal('');
+  readonly negocioGoogle = signal('');
   readonly correo = signal('');
   readonly contrasena = signal('');
   readonly mostrarContrasena = signal(false);
@@ -289,5 +306,105 @@ export class LoginComponent {
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  ngAfterViewInit(): void {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="google-client-id"]');
+    const clientId = meta?.content?.trim();
+    if (!clientId) return;
+    this.googleDisponible.set(true);
+
+    const inicializarGsi = () => {
+      const g = (window as unknown as {
+        google?: {
+          accounts?: {
+            id?: {
+              initialize: (cfg: { client_id: string; callback: (r: { credential?: string }) => void }) => void;
+              renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
+            };
+          };
+        };
+      }).google?.accounts?.id;
+      if (!g) return;
+      g.initialize({
+        client_id: clientId,
+        callback: (res) => {
+          if (res.credential) {
+            void this.manejarCredentialGoogle(res.credential);
+          }
+        },
+      });
+      this.gsiListo.set(true);
+      this.renderizarBotonGoogle(this.temaService.oscuro());
+    };
+
+    if ((window as unknown as { google?: unknown }).google) {
+      setTimeout(inicializarGsi, 0);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = inicializarGsi;
+    document.head.appendChild(script);
+  }
+
+  private renderizarBotonGoogle(esOscuro: boolean): void {
+    const g = (window as unknown as {
+      google?: {
+        accounts?: {
+          id?: {
+            renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
+          };
+        };
+      };
+    }).google?.accounts?.id;
+    const host = this.googleBtnHost?.nativeElement;
+    if (!g || !host) return;
+    host.innerHTML = '';
+    const ancho = Math.min(Math.max(host.clientWidth || 320, 240), 400);
+    g.renderButton(host, {
+      theme: esOscuro ? 'filled_black' : 'outline',
+      size: 'large',
+      shape: 'pill',
+      logo_alignment: 'center',
+      width: ancho,
+      text: 'continue_with',
+      locale: 'es',
+    });
+  }
+
+  async manejarCredentialGoogle(idToken: string, negocio?: string): Promise<void> {
+    this.error.set(null);
+    this.cargando.set(true);
+    try {
+      const resp = await this.authService.loginGoogle(idToken, negocio);
+      if (resp.requiereRegistro) {
+        this.googleTokenPendiente.set(idToken);
+        this.googleNombrePendiente.set(resp.perfilGoogle.nombre);
+        this.negocioGoogle.set('');
+        this.modo.set('google_negocio');
+      } else {
+        this.googleTokenPendiente.set(null);
+        await this.router.navigateByUrl(this.authService.rutaInicioPorRol(resp.sesion.usuario.rol));
+      }
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        const msg = err.error?.error?.mensaje;
+        this.error.set(typeof msg === 'string' ? msg : 'No fue posible iniciar sesión con Google.');
+      } else {
+        this.error.set('No fue posible conectar con el servidor.');
+      }
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  async completarRegistroGoogle(): Promise<void> {
+    const token = this.googleTokenPendiente();
+    const negocio = this.negocioGoogle().trim();
+    if (!token || negocio.length < 2) return;
+    await this.manejarCredentialGoogle(token, negocio);
   }
 }
