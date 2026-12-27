@@ -141,11 +141,24 @@
           </svg>
           @if (!colapsado()) { <span>Configuración</span> }
         </a>
+        <a
+          routerLink="/solicitudes"
+          routerLinkActive="nav-link-active"
+          class="nav-link"
+          title="Sugerencias"
+          (click)="cerrarMenuMovil()"
+        >
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-linejoin="round" />
+          </svg>
+          @if (!colapsado()) { <span>Sugerencias</span> }
+        </a>
       }
       @if (authService.rol() === 'ADMIN') {
         <a
           routerLink="/admin"
           routerLinkActive="nav-link-active"
+          [routerLinkActiveOptions]="{ exact: true }"
           class="nav-link"
           title="Panel de Plataforma"
           (click)="cerrarMenuMovil()"
@@ -155,6 +168,18 @@
             <path d="M7 15l4-4 4 3 5-6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           @if (!colapsado()) { <span>Panel de Plataforma</span> }
+        </a>
+        <a
+          routerLink="/admin/solicitudes"
+          routerLinkActive="nav-link-active"
+          class="nav-link"
+          title="Solicitudes"
+          (click)="cerrarMenuMovil()"
+        >
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-linejoin="round" />
+          </svg>
+          @if (!colapsado()) { <span>Solicitudes</span> }
         </a>
       }
     </nav>
