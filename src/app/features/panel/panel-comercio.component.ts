@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 import { ComercioService } from '../../core/comercio.service';
@@ -19,17 +19,32 @@ export class PanelComercioComponent implements OnInit {
   private readonly comercioService = inject(ComercioService);
   private readonly refrescoVivo = inject(RefrescoVivoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   protected readonly authService = inject(AuthService);
 
   readonly resumen = signal<ResumenComercioWeb | null>(null);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
+  readonly mostrarBienvenida = signal(false);
 
   async ngOnInit(): Promise<void> {
+    const esBienvenida = this.route.snapshot.queryParamMap.get('bienvenida') === '1';
+    const oculta =
+      typeof sessionStorage !== 'undefined' &&
+      sessionStorage.getItem('cc_bienvenida_cerrada') === '1';
+    this.mostrarBienvenida.set(esBienvenida && !oculta);
+
     this.refrescoVivo.registrar(this.destroyRef, async () => {
       this.resumen.set(await this.comercioService.obtenerResumen());
     });
     await this.cargar();
+  }
+
+  cerrarBienvenida(): void {
+    this.mostrarBienvenida.set(false);
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem('cc_bienvenida_cerrada', '1');
+    }
   }
 
   async cargar(): Promise<void> {

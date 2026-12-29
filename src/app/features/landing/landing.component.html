@@ -16,19 +16,19 @@
       <div class="nav-links">
         <a href="#funciones" (click)="irASeccion('funciones', $event)">Funciones</a>
         <a href="#plataformas" (click)="irASeccion('plataformas', $event)">App y Web</a>
-        <a href="#precios" (click)="irASeccion('precios', $event)">Precios</a>
+        <a href="#acceso" (click)="irASeccion('acceso', $event)">Acceso gratuito</a>
         <a href="#preguntas" (click)="irASeccion('preguntas', $event)">Preguntas</a>
       </div>
 
       <div class="nav-actions">
         <app-tema-boton [compacto]="true" />
-        <a routerLink="/login" class="cc-btn cc-btn-secondary nav-btn btn-pro">Iniciar sesión</a>
+        <a routerLink="/login" class="cc-btn cc-btn-secondary nav-btn btn-pro">Ya tengo cuenta</a>
         <a
           routerLink="/login"
           [queryParams]="{ registro: '1' }"
           class="cc-btn cc-btn-primary nav-btn btn-pro btn-pro-glow"
         >
-          Crear cuenta
+          Crear mi cuenta gratis
         </a>
       </div>
     </nav>
@@ -66,7 +66,7 @@
               [queryParams]="{ registro: '1' }"
               class="cc-btn cc-btn-primary hero-cta-main btn-pro btn-pro-glow"
             >
-              Empezar gratis ahora
+              Crear mi cuenta gratis
             </a>
             <a
               href="#funciones"
@@ -343,133 +343,42 @@
       </div>
     </section>
 
-    <!-- Precios (Vista previa comercial pendiente de aprobación) -->
-    <section id="precios" class="land-sec land-sec-alt">
+    <!-- Acceso gratuito durante el lanzamiento -->
+    <section id="acceso" class="land-sec land-sec-alt">
       <div class="land-container">
         <header class="sec-head" data-reveal>
-          <span class="eyebrow-line">Planes en vista previa</span>
-          <h2>ClearCuent Gratis y ClearCuent Pro</h2>
-          <p>
-            Propuesta inicial de precios pendiente de aprobación comercial. <strong>Por ahora
-            puedes usar todas las funciones disponibles de forma gratuita.</strong>
-          </p>
+          <span class="eyebrow-line">{{ accesoGratuito.eyebrow }}</span>
+          <h2>{{ accesoGratuito.titulo }}</h2>
+          <p>{{ accesoGratuito.subtitulo }}</p>
         </header>
 
-        <div class="steps-switcher-wrap price-switcher-wrap" data-reveal style="--d: 70ms">
-          <div class="steps-pill-bar price-pill-bar" role="group" aria-label="Periodo de facturación">
-            <span
-              class="steps-pill-thumb price-pill-thumb"
-              [style.transform]="periodoPrecio() === 'mensual' ? 'translateX(0%)' : 'translateX(100%)'"
-              aria-hidden="true"
-            ></span>
-            <button
-              type="button"
-              class="steps-pill-btn"
-              [class.is-active]="periodoPrecio() === 'mensual'"
-              [attr.aria-pressed]="periodoPrecio() === 'mensual'"
-              (click)="periodoPrecio.set('mensual')"
-            >
-              Mensual
-            </button>
-            <button
-              type="button"
-              class="steps-pill-btn"
-              [class.is-active]="periodoPrecio() === 'anual'"
-              [attr.aria-pressed]="periodoPrecio() === 'anual'"
-              (click)="periodoPrecio.set('anual')"
-            >
-              Anual
-            </button>
-          </div>
-          <span class="annual-save-chip">Ahorra 2 meses con el plan anual</span>
-        </div>
-
-        <div class="plat-grid">
-          @for (plan of planes; track plan.id; let i = $index) {
-            <div
-              [class.gradient-border]="plan.destacado"
-              data-reveal
-              [style.--d]="(i * 110) + 'ms'"
-            >
-              <article
-                class="plat-card spotlight-card"
-                [class.plat-card-pro]="plan.destacado"
-                (pointermove)="onCardMove($event)"
-              >
-                <div class="plat-head">
-                  <h3>{{ plan.nombre }}</h3>
-                  <span class="plat-free-pill">{{ plan.badge }}</span>
-                </div>
-                <p class="plat-desc">{{ plan.publico }}</p>
-
-                <div class="price-display">
-                  <strong>{{ periodoPrecio() === 'mensual' ? plan.precioMensual : plan.precioAnual }}</strong>
-                  <span>{{ periodoPrecio() === 'mensual' ? '/ mes' : '/ año' }}</span>
-                  @if (plan.id === 'pro' && periodoPrecio() === 'anual') {
-                    <span class="price-save-note">Ahorras $7,98</span>
-                  }
-                </div>
-
-                <ul class="plat-list">
-                  @for (car of plan.caracteristicas; track car) {
-                    <li>{{ car }}</li>
-                  }
-                </ul>
-
-                <a
-                  routerLink="/login"
-                  [queryParams]="{ registro: '1' }"
-                  class="cc-btn btn-pro plat-cta"
-                  [class.cc-btn-primary]="plan.destacado"
-                  [class.btn-pro-glow]="plan.destacado"
-                  [class.cc-btn-secondary]="!plan.destacado"
-                >
-                  {{ plan.cta }}
-                </a>
-              </article>
+        <div class="gradient-border" data-reveal style="--d: 90ms">
+          <article class="plat-card plat-card-pro spotlight-card" (pointermove)="onCardMove($event)">
+            <div class="plat-head">
+              <h3>ClearCuent para comerciantes</h3>
+              <span class="plat-free-pill">{{ accesoGratuito.badge }}</span>
             </div>
-          }
-        </div>
+            <p class="plat-desc">{{ accesoGratuito.resumen }}</p>
 
-        <!-- Tabla comparativa desplegable -->
-        <div class="cmp-accordion-wrap" data-reveal style="--d: 140ms">
-          <div class="faq-item" [class.faq-open]="comparativaAbierta()">
-            <button
-              type="button"
-              class="faq-q"
-              [attr.aria-expanded]="comparativaAbierta()"
-              (click)="alternarComparativa()"
-            >
-              <span>Ver comparativa completa de funcionalidades (Gratis vs Pro)</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
-            </button>
+            <ul class="plat-list">
+              @for (item of accesoGratuito.incluye; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
 
-            @if (comparativaAbierta()) {
-              <div class="cmp-panel">
-                <p class="cmp-note">
-                  Si alcanzas el límite gratuito o cancelas Pro, conservas todos tus datos y puedes
-                  seguir consultando deudas, registrando ventas con clientes existentes y recibiendo abonos.
-                </p>
-
-                @for (bloque of comparativaPlanes; track bloque.categoria) {
-                  <div class="cmp-group">
-                    <div class="cmp-group-head">
-                      <strong>{{ bloque.categoria }}</strong>
-                      <span>Gratis</span>
-                      <span>Pro</span>
-                    </div>
-                    @for (fila of bloque.filas; track fila.funcion) {
-                      <div class="cmp-row">
-                        <span>{{ fila.funcion }}</span>
-                        <span>{{ fila.gratis }}</span>
-                        <span class="cmp-pro-val">{{ fila.pro }}</span>
-                      </div>
-                    }
-                  </div>
-                }
-              </div>
-            }
-          </div>
+            <div class="hero-ctas">
+              <a
+                routerLink="/login"
+                [queryParams]="{ registro: '1' }"
+                class="cc-btn cc-btn-primary btn-pro btn-pro-glow"
+              >
+                Crear mi cuenta gratis
+              </a>
+              <a routerLink="/login" class="cc-btn cc-btn-secondary btn-pro">
+                Ya tengo cuenta
+              </a>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -538,14 +447,14 @@
         <div class="cta-banner-pro" data-reveal>
           <div>
             <h2>¿Listo para ordenar tus ventas y cobros?</h2>
-            <p>Crea tu cuenta gratis por ahora y empieza a controlar tus créditos hoy.</p>
+            <p>Todas las funcionalidades disponibles son gratuitas durante el lanzamiento.</p>
           </div>
           <a
             routerLink="/login"
             [queryParams]="{ registro: '1' }"
             class="cc-btn banner-btn btn-pro"
           >
-            Crear cuenta gratis
+            Crear mi cuenta gratis
           </a>
         </div>
       </div>
@@ -559,8 +468,8 @@
         <span>ClearCuent · Control de ventas, créditos y abonos</span>
       </div>
       <div class="footer-links">
-        <a routerLink="/login">Iniciar sesión</a>
-        <a routerLink="/login" [queryParams]="{ registro: '1' }">Crear cuenta</a>
+        <a routerLink="/login">Ya tengo cuenta</a>
+        <a routerLink="/login" [queryParams]="{ registro: '1' }">Crear mi cuenta gratis</a>
         <span>Términos y privacidad en preparación · © 2026 ClearCuent</span>
       </div>
     </div>

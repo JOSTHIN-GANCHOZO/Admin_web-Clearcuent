@@ -282,7 +282,11 @@ export class LoginComponent implements AfterViewInit {
         declaraMayoriaEdad: true,
       });
       this.toastService.exito('Cuenta de comercio creada con éxito.', '¡Bienvenido!');
-      await this.router.navigateByUrl(this.authService.rutaInicioPorRol(sesion.usuario.rol));
+      await this.router.navigateByUrl(
+        sesion.usuario.rol === 'MERCHANT'
+          ? '/panel?bienvenida=1'
+          : this.authService.rutaInicioPorRol(sesion.usuario.rol),
+      );
     } catch (err) {
       if (err instanceof HttpErrorResponse) {
         const msg = err.error?.error?.mensaje;
@@ -551,7 +555,11 @@ export class LoginComponent implements AfterViewInit {
         this.modo.set('google_negocio');
       } else {
         this.googleTokenPendiente.set(null);
-        await this.router.navigateByUrl(this.authService.rutaInicioPorRol(resp.sesion.usuario.rol));
+        const destino =
+          negocio && resp.sesion.usuario.rol === 'MERCHANT'
+            ? '/panel?bienvenida=1'
+            : this.authService.rutaInicioPorRol(resp.sesion.usuario.rol);
+        await this.router.navigateByUrl(destino);
       }
     } catch (err) {
       if (err instanceof HttpErrorResponse) {

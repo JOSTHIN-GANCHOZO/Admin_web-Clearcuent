@@ -50,6 +50,32 @@
       <div class="cc-alert-error" role="alert">{{ mensajeError }}</div>
     }
 
+    @if (mostrarBienvenida()) {
+      <section class="cc-card welcome-card" aria-label="Primeros pasos en ClearCuent">
+        <div class="welcome-head">
+          <div>
+            <span class="cc-badge">Primeros pasos</span>
+            <h2>Tu negocio ya está listo en ClearCuent</h2>
+            <p class="welcome-sub">
+              Prepara tu negocio aquí en la web. Cuando quieras vender en ruta o sin internet,
+              inicia sesión con este mismo correo en la app móvil Android para sincronizar tus datos.
+            </p>
+          </div>
+          <button type="button" class="cc-btn cc-btn-secondary cc-btn-sm" (click)="cerrarBienvenida()">
+            Continuar en la web
+          </button>
+        </div>
+        <div class="welcome-actions">
+          <a routerLink="/clientes" class="cc-btn cc-btn-primary cc-btn-sm">
+            Crear primer cliente
+          </a>
+          <a routerLink="/catalogo" class="cc-btn cc-btn-secondary cc-btn-sm">
+            Preparar catálogo
+          </a>
+        </div>
+      </section>
+    }
+
     <div class="shortcuts-grid">
       <a routerLink="/clientes" class="cc-card shortcut-card">
         <span class="shortcut-title">Clientes</span>
