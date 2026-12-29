@@ -1,12 +1,11 @@
 <div class="land-page">
-  <!-- Barra de progreso de lectura (estilo ProFigma) -->
   <div
     class="progress-bar"
     [style.transform]="'scaleX(' + scrollProgress() + ')'"
     aria-hidden="true"
   ></div>
 
-  <!-- Navbar flotante que se contrae al hacer scroll -->
+  <!-- Navbar flotante -->
   <header class="land-nav-wrap" [class.is-scrolled]="isScrolled()">
     <nav class="land-nav" aria-label="Navegación principal">
       <a routerLink="/inicio" class="nav-brand">
@@ -17,7 +16,7 @@
       <div class="nav-links">
         <a href="#funciones" (click)="irASeccion('funciones', $event)">Funciones</a>
         <a href="#plataformas" (click)="irASeccion('plataformas', $event)">App y Web</a>
-        <a href="#como-funciona" (click)="irASeccion('como-funciona', $event)">Cómo funciona</a>
+        <a href="#precios" (click)="irASeccion('precios', $event)">Precios</a>
         <a href="#preguntas" (click)="irASeccion('preguntas', $event)">Preguntas</a>
       </div>
 
@@ -36,7 +35,7 @@
   </header>
 
   <main>
-    <!-- Hero 2 columnas (diseño anterior) + Grid/Aurora + Split Text -->
+    <!-- Hero 2 columnas -->
     <section class="hero-sec">
       <div class="grid-lines" aria-hidden="true"></div>
       <div class="aurora" aria-hidden="true">
@@ -45,24 +44,21 @@
 
       <div class="land-container hero-grid">
         <div class="hero-copy">
-          <span class="eyebrow-line">App Móvil Offline + Portal Web</span>
+          <span class="eyebrow-line">{{ hero.eyebrow }}</span>
 
           <h1>
-            @for (w of heroParte1; track $index) {
+            @for (w of hero.parte1; track $index) {
               <span class="split-w"><span [style.--i]="$index">{{ w }}</span></span>
             }
-            @for (w of heroParte2; track $index) {
-              <span class="split-w text-grad"><span [style.--i]="$index + heroParte1.length">{{ w }}</span></span>
+            @for (w of hero.parte2; track $index) {
+              <span class="split-w text-grad"><span [style.--i]="$index + hero.parte1.length">{{ w }}</span></span>
             }
-            @for (w of heroParte3; track $index) {
-              <span class="split-w"><span [style.--i]="$index + heroParte1.length + heroParte2.length">{{ w }}</span></span>
+            @for (w of hero.parte3; track $index) {
+              <span class="split-w"><span [style.--i]="$index + hero.parte1.length + hero.parte2.length">{{ w }}</span></span>
             }
           </h1>
 
-          <p class="hero-sub">
-            Deja el cuaderno y las cuentas enredadas. Registra ventas al contado o en cuotas,
-            controla abonos al centavo y cobra por WhatsApp desde tu celular o computadora.
-          </p>
+          <p class="hero-sub">{{ hero.subtitulo }}</p>
 
           <div class="hero-ctas">
             <a
@@ -73,28 +69,27 @@
               Empezar gratis ahora
             </a>
             <a
-              href="#como-funciona"
-              (click)="irASeccion('como-funciona', $event)"
+              href="#funciones"
+              (click)="irASeccion('funciones', $event)"
               class="cc-btn cc-btn-secondary btn-pro"
             >
-              Ver cómo funciona
+              Explorar funcionalidades
             </a>
           </div>
 
           <div class="hero-trust">
-            <span>✓ Gratis por ahora</span>
-            <span>✓ Funciona sin conexión</span>
-            <span>✓ Cobros por WhatsApp</span>
+            @for (item of hero.confianza; track item) {
+              <span>✓ {{ item }}</span>
+            }
           </div>
         </div>
 
-        <!-- Lado derecho: Escenario 2 escenas realistas -->
+        <!-- Escenario 2 escenas con datos marcados como ejemplo ilustrativo -->
         <div class="hero-demo">
           <div class="story-stage">
             <div class="hand-blob hand-blob-1" aria-hidden="true"></div>
             <div class="hand-blob hand-blob-2" aria-hidden="true"></div>
 
-            <!-- Escena 1: Comerciante mostrando su celular -->
             <div class="story-scene story-scene-1">
               <div class="hand-toast">
                 <span class="sync-dot"></span>
@@ -103,15 +98,15 @@
               <div class="story-photo-frame">
                 <img
                   src="/merchant-phone.jpg"
-                  alt="Comerciante alegre mostrando la app ClearCuent en su celular"
+                  alt="Comerciante usando la aplicación móvil ClearCuent en su celular"
                   class="story-photo"
                 />
                 <div class="story-overlay-card">
                   <div class="overlay-head">
-                    <span>ClearCuent Móvil</span>
-                    <span class="cc-badge cc-badge-success">Offline listo</span>
+                    <span>App Móvil · Ejemplo ilustrativo</span>
+                    <span class="cc-badge cc-badge-success">Modo offline</span>
                   </div>
-                  <strong>+ $ 45,00 abono confirmado</strong>
+                  <strong>+ $ 45,00 abono registrado</strong>
                   <div class="overlay-bars" aria-hidden="true">
                     <span class="lap-b" style="height:50%"></span>
                     <span class="lap-b" style="height:80%"></span>
@@ -123,25 +118,24 @@
               </div>
             </div>
 
-            <!-- Escena 2: Comerciante usando su computadora -->
             <div class="story-scene story-scene-2">
               <div class="hand-toast">
                 <span class="sync-dot"></span>
-                <span>2. Administra el resto desde tu computadora</span>
+                <span>2. Consulta y organiza desde el Portal Web</span>
               </div>
               <div class="story-photo-frame">
                 <img
                   src="/merchant-laptop.jpg"
-                  alt="Comerciante alegre administrando su negocio en ClearCuent Web desde su laptop"
+                  alt="Comerciante consultando su negocio en el Portal Web de ClearCuent"
                   class="story-photo"
                 />
                 <div class="story-overlay-card">
                   <div class="overlay-head">
-                    <span>Portal Web · En vivo</span>
-                    <span class="cc-badge cc-badge-warning">4 por vencer</span>
+                    <span>Portal Web · Ejemplo ilustrativo</span>
+                    <span class="cc-badge cc-badge-warning">Cuotas por vencer</span>
                   </div>
-                  <strong>$ 897,00 cobrados hoy</strong>
-                  <span class="overlay-sub">Clientes, catálogo y WhatsApp sincronizados</span>
+                  <strong>Resumen de cobros y ventas</strong>
+                  <span class="overlay-sub">Clientes, catálogo, egresos y cuentas de cobro</span>
                 </div>
               </div>
             </div>
@@ -150,47 +144,47 @@
       </div>
     </section>
 
-    <!-- Prueba social -->
+    <!-- Público objetivo (sin testimonios ni cifras ficticias) -->
     <section class="proof-sec">
       <div class="land-container">
         <div class="proof-top" data-reveal>
           <div class="proof-stat">
-            <strong>100%</strong>
-            <span>Control al centavo en tiendas, ferreterías y boutiques</span>
+            <strong>Para pequeños negocios</strong>
+            <span>Diseñada para comercios que venden al contado y a crédito</span>
           </div>
           <div class="proof-badges">
-            <span class="proof-chip">Offline-first</span>
+            <span class="proof-chip">Operación offline</span>
             <span class="proof-chip">Comprobantes PDF</span>
-            <span class="proof-chip">WhatsApp directo</span>
+            <span class="proof-chip">Cálculo en centavos</span>
           </div>
         </div>
 
         <div class="proof-grid">
-          @for (item of pruebasSociales; track item.rubro; let i = $index) {
-            <blockquote
+          @for (item of publicoObjetivo; track item.rubro; let i = $index) {
+            <article
               class="proof-card spotlight-card"
               data-reveal
               [style.--d]="(i * 90) + 'ms'"
               (pointermove)="onCardMove($event)"
             >
               <span class="proof-rubro">{{ item.rubro }}</span>
-              <p>“{{ item.cita }}”</p>
-              <cite>{{ item.dato }}</cite>
-            </blockquote>
+              <p>{{ item.descripcion }}</p>
+              <cite>{{ item.usoClave }}</cite>
+            </article>
           }
         </div>
       </div>
     </section>
 
-    <!-- Problema -> Solución (diseño anterior + borde gradiente Emerald) -->
+    <!-- Problemas que resuelve -->
     <section class="land-sec land-sec-alt">
       <div class="land-container problem-grid">
         <div data-reveal>
           <span class="eyebrow-line">El problema diario</span>
-          <h2 class="problem-title">Deja atrás el cuaderno y las cuentas perdidas</h2>
+          <h2 class="problem-title">Deja atrás el cuaderno y las cuentas enredadas</h2>
           <p class="problem-sub">
-            Llevar créditos fiados a mano te hace perder cobros, olvidar fechas y dudar de cuánto te
-            deben realmente.
+            Anotar ventas fiadas a mano facilita olvidar fechas de cobro, perder saldos o trabajar
+            a ciegas cuando falla el internet.
           </p>
         </div>
 
@@ -199,7 +193,7 @@
             <div class="problem-list">
               @for (prob of problemas; track prob) {
                 <div class="problem-item">
-                  <span class="problem-x" aria-hidden="true">✕</span>
+                  <span class="problem-x" aria-hidden="true">✓</span>
                   <p>{{ prob }}</p>
                 </div>
               }
@@ -209,13 +203,13 @@
       </div>
     </section>
 
-    <!-- Funciones (3x2 grid anterior + spotlight + borde gradiente en destacado + scroll reveal) -->
+    <!-- Funcionalidades reales -->
     <section id="funciones" class="land-sec">
       <div class="land-container">
         <header class="sec-head" data-reveal>
-          <span class="eyebrow-line">Todo en un solo lugar</span>
-          <h2>Diseñado para el ritmo real de tu negocio</h2>
-          <p>Sin funciones complicadas que nunca usas. Solo lo que necesitas para vender y cobrar.</p>
+          <span class="eyebrow-line">Capacidades del sistema</span>
+          <h2>Todo lo necesario para vender y cobrar a tiempo</h2>
+          <p>Funcionalidades claras para el día a día, sin módulos complejos de contabilidad ni relleno.</p>
         </header>
 
         <div class="feat-grid">
@@ -245,15 +239,15 @@
       </div>
     </section>
 
-    <!-- Qué hace cada aplicación: Móvil vs Web (Gratis por ahora) -->
-    <section id="plataformas" class="land-sec">
+    <!-- Qué hace cada aplicación -->
+    <section id="plataformas" class="land-sec land-sec-alt">
       <div class="land-container">
         <header class="sec-head" data-reveal>
-          <span class="eyebrow-line">Dos herramientas sincronizadas</span>
+          <span class="eyebrow-line">App Móvil + Portal Web</span>
           <h2>Qué hace cada aplicación</h2>
           <p>
-            Usa la app móvil en la calle o en el mostrador y el portal web en tu computadora.
-            <strong>Ambas están disponibles gratis por ahora.</strong>
+            Trabaja en terreno con tu celular y revisa o administra tu catálogo y resumen desde la
+            computadora. <strong>Acceso gratuito por ahora.</strong>
           </p>
         </header>
 
@@ -298,12 +292,12 @@
       </div>
     </section>
 
-    <!-- Cómo funciona (3 pasos + indicador deslizante tipo ProFigma) -->
-    <section id="como-funciona" class="land-sec land-sec-alt">
+    <!-- Cómo funciona -->
+    <section id="como-funciona" class="land-sec">
       <div class="land-container">
         <header class="sec-head" data-reveal>
-          <span class="eyebrow-line">En 3 pasos</span>
-          <h2>Empieza en menos de un minuto</h2>
+          <span class="eyebrow-line">Flujo de uso</span>
+          <h2>Empieza en tres pasos sencillos</h2>
         </header>
 
         <div class="steps-switcher-wrap" data-reveal style="--d: 80ms">
@@ -349,8 +343,163 @@
       </div>
     </section>
 
-    <!-- Preguntas frecuentes (acordeón estilo ProFigma con + que rota 135deg) -->
-    <section id="preguntas" class="land-sec">
+    <!-- Precios (Vista previa comercial pendiente de aprobación) -->
+    <section id="precios" class="land-sec land-sec-alt">
+      <div class="land-container">
+        <header class="sec-head" data-reveal>
+          <span class="eyebrow-line">Planes en vista previa</span>
+          <h2>ClearCuent Gratis y ClearCuent Pro</h2>
+          <p>
+            Propuesta inicial de precios pendiente de aprobación comercial. <strong>Por ahora
+            puedes usar todas las funciones disponibles de forma gratuita.</strong>
+          </p>
+        </header>
+
+        <div class="steps-switcher-wrap price-switcher-wrap" data-reveal style="--d: 70ms">
+          <div class="steps-pill-bar price-pill-bar" role="group" aria-label="Periodo de facturación">
+            <span
+              class="steps-pill-thumb price-pill-thumb"
+              [style.transform]="periodoPrecio() === 'mensual' ? 'translateX(0%)' : 'translateX(100%)'"
+              aria-hidden="true"
+            ></span>
+            <button
+              type="button"
+              class="steps-pill-btn"
+              [class.is-active]="periodoPrecio() === 'mensual'"
+              [attr.aria-pressed]="periodoPrecio() === 'mensual'"
+              (click)="periodoPrecio.set('mensual')"
+            >
+              Mensual
+            </button>
+            <button
+              type="button"
+              class="steps-pill-btn"
+              [class.is-active]="periodoPrecio() === 'anual'"
+              [attr.aria-pressed]="periodoPrecio() === 'anual'"
+              (click)="periodoPrecio.set('anual')"
+            >
+              Anual
+            </button>
+          </div>
+          <span class="annual-save-chip">Ahorra 2 meses con el plan anual</span>
+        </div>
+
+        <div class="plat-grid">
+          @for (plan of planes; track plan.id; let i = $index) {
+            <div
+              [class.gradient-border]="plan.destacado"
+              data-reveal
+              [style.--d]="(i * 110) + 'ms'"
+            >
+              <article
+                class="plat-card spotlight-card"
+                [class.plat-card-pro]="plan.destacado"
+                (pointermove)="onCardMove($event)"
+              >
+                <div class="plat-head">
+                  <h3>{{ plan.nombre }}</h3>
+                  <span class="plat-free-pill">{{ plan.badge }}</span>
+                </div>
+                <p class="plat-desc">{{ plan.publico }}</p>
+
+                <div class="price-display">
+                  <strong>{{ periodoPrecio() === 'mensual' ? plan.precioMensual : plan.precioAnual }}</strong>
+                  <span>{{ periodoPrecio() === 'mensual' ? '/ mes' : '/ año' }}</span>
+                  @if (plan.id === 'pro' && periodoPrecio() === 'anual') {
+                    <span class="price-save-note">Ahorras $7,98</span>
+                  }
+                </div>
+
+                <ul class="plat-list">
+                  @for (car of plan.caracteristicas; track car) {
+                    <li>{{ car }}</li>
+                  }
+                </ul>
+
+                <a
+                  routerLink="/login"
+                  [queryParams]="{ registro: '1' }"
+                  class="cc-btn btn-pro plat-cta"
+                  [class.cc-btn-primary]="plan.destacado"
+                  [class.btn-pro-glow]="plan.destacado"
+                  [class.cc-btn-secondary]="!plan.destacado"
+                >
+                  {{ plan.cta }}
+                </a>
+              </article>
+            </div>
+          }
+        </div>
+
+        <!-- Tabla comparativa desplegable -->
+        <div class="cmp-accordion-wrap" data-reveal style="--d: 140ms">
+          <div class="faq-item" [class.faq-open]="comparativaAbierta()">
+            <button
+              type="button"
+              class="faq-q"
+              [attr.aria-expanded]="comparativaAbierta()"
+              (click)="alternarComparativa()"
+            >
+              <span>Ver comparativa completa de funcionalidades (Gratis vs Pro)</span>
+              <span class="faq-plus" aria-hidden="true">+</span>
+            </button>
+
+            @if (comparativaAbierta()) {
+              <div class="cmp-panel">
+                <p class="cmp-note">
+                  Si alcanzas el límite gratuito o cancelas Pro, conservas todos tus datos y puedes
+                  seguir consultando deudas, registrando ventas con clientes existentes y recibiendo abonos.
+                </p>
+
+                @for (bloque of comparativaPlanes; track bloque.categoria) {
+                  <div class="cmp-group">
+                    <div class="cmp-group-head">
+                      <strong>{{ bloque.categoria }}</strong>
+                      <span>Gratis</span>
+                      <span>Pro</span>
+                    </div>
+                    @for (fila of bloque.filas; track fila.funcion) {
+                      <div class="cmp-row">
+                        <span>{{ fila.funcion }}</span>
+                        <span>{{ fila.gratis }}</span>
+                        <span class="cmp-pro-val">{{ fila.pro }}</span>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seguridad, privacidad y confianza -->
+    <section class="land-sec">
+      <div class="land-container">
+        <header class="sec-head" data-reveal>
+          <span class="eyebrow-line">Seguridad y privacidad</span>
+          <h2>Protección práctica para tu cuenta y tus datos</h2>
+        </header>
+
+        <div class="sec-grid-2">
+          @for (pilar of seguridad; track pilar.titulo; let i = $index) {
+            <article
+              class="feat-card spotlight-card"
+              data-reveal
+              [style.--d]="(i * 80) + 'ms'"
+              (pointermove)="onCardMove($event)"
+            >
+              <h3>{{ pilar.titulo }}</h3>
+              <p>{{ pilar.detalle }}</p>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Preguntas frecuentes -->
+    <section id="preguntas" class="land-sec land-sec-alt">
       <div class="land-container faq-wrap">
         <header class="sec-head" data-reveal>
           <span class="eyebrow-line">Dudas frecuentes</span>
@@ -375,7 +524,7 @@
                 <span class="faq-plus" aria-hidden="true">+</span>
               </button>
               @if (faqAbierta() === i) {
-                <p class="faq-a">{{ f.respuesta }}</p>
+                <p class="faq-answer">{{ f.respuesta }}</p>
               }
             </div>
           }
@@ -388,8 +537,8 @@
       <div class="land-container">
         <div class="cta-banner-pro" data-reveal>
           <div>
-            <h2>¿Listo para dejar atrás el cuaderno?</h2>
-            <p>Crea tu cuenta de comerciante gratis y empieza a controlar tus cobros hoy.</p>
+            <h2>¿Listo para ordenar tus ventas y cobros?</h2>
+            <p>Crea tu cuenta gratis por ahora y empieza a controlar tus créditos hoy.</p>
           </div>
           <a
             routerLink="/login"
@@ -411,8 +560,8 @@
       </div>
       <div class="footer-links">
         <a routerLink="/login">Iniciar sesión</a>
-        <a href="mailto:clearcuent.soporte@gmail.com">Soporte</a>
-        <span>© 2026 ClearCuent</span>
+        <a routerLink="/login" [queryParams]="{ registro: '1' }">Crear cuenta</a>
+        <span>Términos y privacidad en preparación · © 2026 ClearCuent</span>
       </div>
     </div>
   </footer>
