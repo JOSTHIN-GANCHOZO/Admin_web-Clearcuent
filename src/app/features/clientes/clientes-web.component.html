@@ -173,28 +173,65 @@
           }
         </div>
 
-        <div class="modal-form-grid">
-          <div class="field">
-            <div class="cc-field-top">
-              <label for="cli-telefono">Teléfono / WhatsApp</label>
-              <span class="cc-field-hint">{{ formTelefono().trim().length }}/32</span>
-            </div>
+        <div class="field">
+          <div class="cc-field-top">
+            <label for="cli-telefono">Teléfono / WhatsApp</label>
+            <span class="cc-field-hint">
+              @if (telefonoNormalizado(); as e164) {
+                Se guardará como {{ e164 }}
+              } @else {
+                Prefijo +{{ paisSeleccionado().prefijo }}
+              }
+            </span>
+          </div>
+          <div class="phone-input-group">
+            <select
+              id="cli-pais"
+              name="cliPais"
+              class="cc-input phone-country-select"
+              aria-label="País y código telefónico"
+              [ngModel]="formPaisCodigo()"
+              (ngModelChange)="formPaisCodigo.set($event); telefonoTocado.set(true)"
+            >
+              @for (p of paisesPrefijo; track p.codigo) {
+                <option [value]="p.codigo">{{ p.codigo }} +{{ p.prefijo }} · {{ p.nombre }}</option>
+              }
+            </select>
             <input
               id="cli-telefono"
               name="cliTelefono"
               type="tel"
-              maxlength="32"
-              class="cc-input"
+              maxlength="20"
+              class="cc-input phone-number-input"
               [class.cc-input-error]="errorTelefono() !== null"
-              placeholder="Ej. +593991234567"
+              [placeholder]="'Ej. ' + paisSeleccionado().ejemplo"
               [ngModel]="formTelefono()"
               (ngModelChange)="formTelefono.set($event); telefonoTocado.set(true)"
               (blur)="telefonoTocado.set(true)"
               required
             />
-            @if (errorTelefono(); as errT) {
-              <span class="cc-field-error">{{ errT }}</span>
-            }
+          </div>
+          @if (errorTelefono(); as errT) {
+            <span class="cc-field-error">{{ errT }}</span>
+          }
+        </div>
+
+        <div class="modal-form-grid">
+          <div class="field">
+            <div class="cc-field-top">
+              <label for="cli-dir">Dirección (opcional)</label>
+              <span class="cc-field-hint">{{ formDireccion().trim().length }}/300</span>
+            </div>
+            <input
+              id="cli-dir"
+              name="cliDir"
+              type="text"
+              maxlength="300"
+              class="cc-input"
+              placeholder="Ej. Av. Amazonas 123"
+              [ngModel]="formDireccion()"
+              (ngModelChange)="formDireccion.set($event)"
+            />
           </div>
 
           <div class="field">
@@ -215,23 +252,6 @@
               <span class="cc-field-error">{{ errLim }}</span>
             }
           </div>
-        </div>
-
-        <div class="field">
-          <div class="cc-field-top">
-            <label for="cli-dir">Dirección (opcional)</label>
-            <span class="cc-field-hint">{{ formDireccion().trim().length }}/300</span>
-          </div>
-          <input
-            id="cli-dir"
-            name="cliDir"
-            type="text"
-            maxlength="300"
-            class="cc-input"
-            placeholder="Ej. Av. Amazonas 123"
-            [ngModel]="formDireccion()"
-            (ngModelChange)="formDireccion.set($event)"
-          />
         </div>
 
         <div class="field">

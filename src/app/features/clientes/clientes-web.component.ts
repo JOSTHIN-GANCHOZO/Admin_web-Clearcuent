@@ -12,6 +12,58 @@ import { ToastService } from '../../core/toast.service';
 import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
 import { ConfirmacionModalComponent } from '../../shared/confirmacion-modal/confirmacion-modal.component';
 
+interface PaisPrefijo {
+  codigo: string;
+  nombre: string;
+  prefijo: string;
+  ejemplo: string;
+  quitaCeroInicial: boolean;
+}
+
+const PAISES_PREFIJO: readonly PaisPrefijo[] = [
+  { codigo: 'EC', nombre: 'Ecuador', prefijo: '593', ejemplo: '991234567', quitaCeroInicial: true },
+  { codigo: 'CO', nombre: 'Colombia', prefijo: '57', ejemplo: '3001234567', quitaCeroInicial: false },
+  { codigo: 'PE', nombre: 'Perú', prefijo: '51', ejemplo: '987654321', quitaCeroInicial: true },
+  { codigo: 'MX', nombre: 'México', prefijo: '52', ejemplo: '5512345678', quitaCeroInicial: false },
+  { codigo: 'CL', nombre: 'Chile', prefijo: '56', ejemplo: '912345678', quitaCeroInicial: false },
+  { codigo: 'AR', nombre: 'Argentina', prefijo: '54', ejemplo: '91123456789', quitaCeroInicial: true },
+  { codigo: 'BO', nombre: 'Bolivia', prefijo: '591', ejemplo: '71234567', quitaCeroInicial: true },
+  { codigo: 'PY', nombre: 'Paraguay', prefijo: '595', ejemplo: '981234567', quitaCeroInicial: true },
+  { codigo: 'UY', nombre: 'Uruguay', prefijo: '598', ejemplo: '94123456', quitaCeroInicial: true },
+  { codigo: 'VE', nombre: 'Venezuela', prefijo: '58', ejemplo: '4121234567', quitaCeroInicial: true },
+  { codigo: 'PA', nombre: 'Panamá', prefijo: '507', ejemplo: '61234567', quitaCeroInicial: false },
+  { codigo: 'CR', nombre: 'Costa Rica', prefijo: '506', ejemplo: '83123456', quitaCeroInicial: false },
+  { codigo: 'GT', nombre: 'Guatemala', prefijo: '502', ejemplo: '51234567', quitaCeroInicial: false },
+  { codigo: 'SV', nombre: 'El Salvador', prefijo: '503', ejemplo: '71234567', quitaCeroInicial: false },
+  { codigo: 'HN', nombre: 'Honduras', prefijo: '504', ejemplo: '91234567', quitaCeroInicial: false },
+  { codigo: 'NI', nombre: 'Nicaragua', prefijo: '505', ejemplo: '81234567', quitaCeroInicial: false },
+  { codigo: 'DO', nombre: 'Rep. Dominicana', prefijo: '1', ejemplo: '8091234567', quitaCeroInicial: false },
+  { codigo: 'US', nombre: 'Estados Unidos', prefijo: '1', ejemplo: '3051234567', quitaCeroInicial: false },
+  { codigo: 'ES', nombre: 'España', prefijo: '34', ejemplo: '612345678', quitaCeroInicial: false },
+];
+
+const ZONA_A_PAIS: Record<string, string> = {
+  'America/Guayaquil': 'EC',
+  'America/Bogota': 'CO',
+  'America/Lima': 'PE',
+  'America/Mexico_City': 'MX',
+  'America/Santiago': 'CL',
+  'America/Argentina/Buenos_Aires': 'AR',
+  'America/La_Paz': 'BO',
+  'America/Asuncion': 'PY',
+  'America/Montevideo': 'UY',
+  'America/Caracas': 'VE',
+  'America/Panama': 'PA',
+  'America/Costa_Rica': 'CR',
+  'America/Guatemala': 'GT',
+  'America/El_Salvador': 'SV',
+  'America/Tegucigalpa': 'HN',
+  'America/Managua': 'NI',
+  'America/Santo_Domingo': 'DO',
+  'America/New_York': 'US',
+  'Europe/Madrid': 'ES',
+};
+
 @Component({
   selector: 'app-clientes-web',
   standalone: true,
@@ -37,6 +89,8 @@ export class ClientesWebComponent implements OnInit {
   readonly guardando = signal(false);
   readonly formError = signal<string | null>(null);
 
+  readonly paisesPrefijo = PAISES_PREFIJO;
+  readonly formPaisCodigo = signal<string>(this.detectarPaisPredeterminado());
   readonly formNombre = signal('');
   readonly formTelefono = signal('');
   readonly formDireccion = signal('');
@@ -76,26 +130,48 @@ export class ClientesWebComponent implements OnInit {
     return null;
   });
 
+  readonly paisSeleccionado = computed(
+    () => this.paisesPrefijo.find((p) => p.codigo === this.formPaisCodigo()) ?? this.paisesPrefijo[0],
+  );
+
+  readonly telefonoNormalizado = computed(() => {
+    const pais = this.paisSeleccionado();
+    const raw = this.formTelefono().trim();
+    if (!raw) return null;
+    let digitos = raw.replace(/\D/g, '');
+    if (raw.startsWith('+') && digitos.startsWith(pais.prefijo)) {
+      digitos = digitos.slice(pais.prefijo.length);
+    }
+    if (pais.quitaCeroInicial && digitos.startsWith('0')) {
+      digitos = digitos.replace(/^0+/, '');
+    }
+    if (digitos.length < 7 || digitos.length > 12) return null;
+    const e164 = `+${pais.prefijo}${digitos}`;
+    return e164.length <= 32 ? e164 : null;
+  });
+
   readonly errorTelefono = computed(() => {
     if (!this.telefonoTocado()) return null;
     const v = this.formTelefono().trim();
     if (!v) return 'El teléfono es obligatorio.';
-    if (!/^\+?[0-9\s()-]{7,32}$/.test(v)) {
-      return 'Ingresa un teléfono válido (solo números, mínimo 7 dígitos).';
+    if (!/^[0-9\s()+.-]+$/.test(v)) {
+      return 'Usa solo números para el teléfono.';
+    }
+    if (!this.telefonoNormalizado()) {
+      return `Ingresa un número válido para ${this.paisSeleccionado().nombre} (ej. ${this.paisSeleccionado().ejemplo}).`;
     }
     return null;
   });
 
   readonly formValido = computed(() => {
     const n = this.formNombre().trim();
-    const t = this.formTelefono().trim();
     const lim = this.formLimiteCredito().trim();
     const limValido = !lim || /^\d+(?:[.,]\d{1,2})?$/.test(lim);
     return (
       n.length > 0 &&
       !/\d/.test(n) &&
       n.length <= 120 &&
-      /^\+?[0-9\s()-]{7,32}$/.test(t) &&
+      this.telefonoNormalizado() !== null &&
       limValido
     );
   });
@@ -188,8 +264,36 @@ export class ClientesWebComponent implements OnInit {
     }).format(fecha);
   }
 
+  private detectarPaisPredeterminado(): string {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      return ZONA_A_PAIS[tz] ?? 'EC';
+    } catch {
+      return 'EC';
+    }
+  }
+
+  private separarPaisYNumero(telefonoE164: string): { codigoPais: string; numeroNacional: string } {
+    const limpio = telefonoE164.trim();
+    const ordenadoPorPrefijo = [...PAISES_PREFIJO].sort(
+      (a, b) => b.prefijo.length - a.prefijo.length,
+    );
+    if (limpio.startsWith('+')) {
+      const digitos = limpio.slice(1).replace(/\D/g, '');
+      const encontrado = ordenadoPorPrefijo.find((p) => digitos.startsWith(p.prefijo));
+      if (encontrado) {
+        return {
+          codigoPais: encontrado.codigo,
+          numeroNacional: digitos.slice(encontrado.prefijo.length),
+        };
+      }
+    }
+    return { codigoPais: this.detectarPaisPredeterminado(), numeroNacional: limpio };
+  }
+
   abrirNuevo(): void {
     this.editando.set(null);
+    this.formPaisCodigo.set(this.detectarPaisPredeterminado());
     this.formNombre.set('');
     this.formTelefono.set('');
     this.formDireccion.set('');
@@ -205,8 +309,10 @@ export class ClientesWebComponent implements OnInit {
 
   abrirEditar(cliente: ClienteComercioWeb): void {
     this.editando.set(cliente);
+    const { codigoPais, numeroNacional } = this.separarPaisYNumero(cliente.telefono);
+    this.formPaisCodigo.set(codigoPais);
     this.formNombre.set(cliente.nombre);
-    this.formTelefono.set(cliente.telefono);
+    this.formTelefono.set(numeroNacional);
     this.formDireccion.set(cliente.direccion ?? '');
     this.formNotas.set(cliente.notas ?? '');
     this.formLimiteCredito.set(
@@ -329,7 +435,7 @@ export class ClientesWebComponent implements OnInit {
 
   async confirmarGuardar(): Promise<void> {
     const nombre = this.formNombre().trim();
-    const telefono = this.formTelefono().trim();
+    const telefono = this.telefonoNormalizado() ?? this.formTelefono().trim();
     const direccion = this.formDireccion().trim() || null;
     const notas = this.formNotas().trim() || null;
     const limiteTxt = this.formLimiteCredito().trim();
