@@ -140,7 +140,10 @@
 @if (modalNuevoAbierto()) {
   <div class="modal-backdrop">
     <div class="cc-card modal-card" role="dialog" aria-modal="true">
-      <h2>Nuevo egreso</h2>
+      <div class="cc-modal-head">
+        <h2>Nuevo egreso</h2>
+        <span class="cc-field-hint">Los montos se guardan con precisión exacta en centavos</span>
+      </div>
 
       @if (formError(); as err) {
         <div class="cc-alert-error" role="alert">{{ err }}</div>
@@ -162,7 +165,10 @@
         </div>
 
         <div class="field">
-          <label for="eg-concepto">Concepto</label>
+          <div class="cc-field-top">
+            <label for="eg-concepto">Concepto</label>
+            <span class="cc-field-hint">{{ formConcepto().trim().length }}/160</span>
+          </div>
           <input
             id="eg-concepto"
             name="egConcepto"
@@ -172,7 +178,7 @@
             [class.cc-input-error]="errorConcepto() !== null"
             placeholder="Ej. Compra de mercadería"
             [ngModel]="formConcepto()"
-            (ngModelChange)="formConcepto.set($event)"
+            (ngModelChange)="formConcepto.set($event); conceptoTocado.set(true)"
             (blur)="conceptoTocado.set(true)"
             required
           />
@@ -192,7 +198,7 @@
             [class.cc-input-error]="errorMonto() !== null"
             placeholder="0.00"
             [ngModel]="formMonto()"
-            (ngModelChange)="formMonto.set($event)"
+            (ngModelChange)="formMonto.set($event); montoTocado.set(true)"
             (blur)="montoTocado.set(true)"
             required
           />
@@ -235,17 +241,31 @@
 @if (egresoAAnular(); as porAnular) {
   <div class="modal-backdrop">
     <div class="cc-card modal-card" role="dialog" aria-modal="true">
-      <h2>Anular egreso</h2>
+      <div class="cc-modal-head">
+        <h2>Anular egreso</h2>
+        <span class="cc-field-hint">El registro quedará anulado pero conservará su historial</span>
+      </div>
       <p class="cell-sub">Ingresa el motivo para anular <strong>{{ porAnular.concepto }}</strong>.</p>
-      <textarea
-        class="cc-input"
-        rows="3"
-        maxlength="500"
-        aria-label="Motivo de anulación"
-        placeholder="Ej. Registro duplicado"
-        [ngModel]="motivoAnulacion()"
-        (ngModelChange)="motivoAnulacion.set($event)"
-      ></textarea>
+      <div class="field">
+        <div class="cc-field-top">
+          <label for="eg-motivo">Motivo de anulación</label>
+          <span class="cc-field-hint">{{ motivoAnulacion().trim().length }}/500</span>
+        </div>
+        <textarea
+          id="eg-motivo"
+          class="cc-input"
+          [class.cc-input-error]="errorMotivo() !== null"
+          rows="3"
+          maxlength="500"
+          placeholder="Ej. Registro duplicado"
+          [ngModel]="motivoAnulacion()"
+          (ngModelChange)="motivoAnulacion.set($event); motivoTocado.set(true)"
+          (blur)="motivoTocado.set(true)"
+        ></textarea>
+        @if (errorMotivo(); as errMot) {
+          <span class="cc-field-error">{{ errMot }}</span>
+        }
+      </div>
       <div class="modal-actions">
         <button
           type="button"

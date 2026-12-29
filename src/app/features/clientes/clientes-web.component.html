@@ -138,7 +138,10 @@
 @if (modalAbierto()) {
   <div class="modal-backdrop">
     <div class="cc-card modal-card" role="dialog" aria-modal="true">
-      <h2>{{ editando() ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
+      <div class="cc-modal-head">
+        <h2>{{ editando() ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
+        <span class="cc-field-hint">Los datos se sincronizarán con tu celular</span>
+      </div>
 
       @if (formError(); as err) {
         <div class="cc-alert-error" role="alert">{{ err }}</div>
@@ -146,7 +149,10 @@
 
       <form class="modal-form" (ngSubmit)="guardar()" novalidate>
         <div class="field">
-          <label for="cli-nombre">Nombre completo</label>
+          <div class="cc-field-top">
+            <label for="cli-nombre">Nombre completo</label>
+            <span class="cc-field-hint">{{ formNombre().trim().length }}/120</span>
+          </div>
           <input
             id="cli-nombre"
             name="cliNombre"
@@ -154,8 +160,9 @@
             maxlength="120"
             class="cc-input"
             [class.cc-input-error]="errorNombre() !== null"
+            placeholder="Ej. María López"
             [ngModel]="formNombre()"
-            (ngModelChange)="formNombre.set($event)"
+            (ngModelChange)="formNombre.set($event); nombreTocado.set(true)"
             (blur)="nombreTocado.set(true)"
             required
           />
@@ -165,7 +172,10 @@
         </div>
 
         <div class="field">
-          <label for="cli-telefono">Teléfono / WhatsApp</label>
+          <div class="cc-field-top">
+            <label for="cli-telefono">Teléfono / WhatsApp</label>
+            <span class="cc-field-hint">{{ formTelefono().trim().length }}/32</span>
+          </div>
           <input
             id="cli-telefono"
             name="cliTelefono"
@@ -173,8 +183,9 @@
             maxlength="32"
             class="cc-input"
             [class.cc-input-error]="errorTelefono() !== null"
+            placeholder="Ej. +593991234567"
             [ngModel]="formTelefono()"
-            (ngModelChange)="formTelefono.set($event)"
+            (ngModelChange)="formTelefono.set($event); telefonoTocado.set(true)"
             (blur)="telefonoTocado.set(true)"
             required
           />
@@ -184,26 +195,34 @@
         </div>
 
         <div class="field">
-          <label for="cli-dir">Dirección (opcional)</label>
+          <div class="cc-field-top">
+            <label for="cli-dir">Dirección (opcional)</label>
+            <span class="cc-field-hint">{{ formDireccion().trim().length }}/300</span>
+          </div>
           <input
             id="cli-dir"
             name="cliDir"
             type="text"
             maxlength="300"
             class="cc-input"
+            placeholder="Ej. Av. Amazonas 123"
             [ngModel]="formDireccion()"
             (ngModelChange)="formDireccion.set($event)"
           />
         </div>
 
         <div class="field">
-          <label for="cli-notas">Notas (opcional)</label>
+          <div class="cc-field-top">
+            <label for="cli-notas">Notas (opcional)</label>
+            <span class="cc-field-hint">{{ formNotas().trim().length }}/1000</span>
+          </div>
           <textarea
             id="cli-notas"
             name="cliNotas"
             rows="2"
             maxlength="1000"
             class="cc-input"
+            placeholder="Ej. Prefiere cobro los viernes"
             [ngModel]="formNotas()"
             (ngModelChange)="formNotas.set($event)"
           ></textarea>
@@ -218,9 +237,9 @@
             inputmode="decimal"
             class="cc-input"
             [class.cc-input-error]="errorLimiteCredito() !== null"
-            placeholder="Sin límite"
+            placeholder="Sin límite (ej. 150.00)"
             [ngModel]="formLimiteCredito()"
-            (ngModelChange)="formLimiteCredito.set($event)"
+            (ngModelChange)="formLimiteCredito.set($event); limiteTocado.set(true)"
             (blur)="limiteTocado.set(true)"
           />
           @if (errorLimiteCredito(); as errLim) {

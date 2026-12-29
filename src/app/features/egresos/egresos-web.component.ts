@@ -43,9 +43,18 @@ export class EgresosWebComponent implements OnInit {
 
   readonly egresoAAnular = signal<EgresoComercioWeb | null>(null);
   readonly motivoAnulacion = signal('');
+  readonly motivoTocado = signal(false);
   readonly anulando = signal(false);
   readonly confirmacionVisible = signal(false);
   readonly procesandoConfirmacion = signal(false);
+
+  readonly errorMotivo = computed(() => {
+    if (!this.motivoTocado()) return null;
+    const v = this.motivoAnulacion().trim();
+    if (!v) return 'El motivo de anulación es obligatorio.';
+    if (v.length > 500) return 'Máximo 500 caracteres.';
+    return null;
+  });
 
   readonly errorConcepto = computed(() => {
     if (!this.conceptoTocado()) return null;
@@ -163,6 +172,7 @@ export class EgresosWebComponent implements OnInit {
 
   solicitarAnular(e: EgresoComercioWeb): void {
     this.motivoAnulacion.set('');
+    this.motivoTocado.set(false);
     this.egresoAAnular.set(e);
   }
 
