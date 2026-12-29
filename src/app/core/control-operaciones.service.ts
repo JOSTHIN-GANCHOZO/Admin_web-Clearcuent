@@ -36,6 +36,20 @@ export class ControlOperacionesService {
   readonly procesando = signal(false);
   readonly errorMensaje = signal<string | null>(null);
 
+  private timerSeguimiento: ReturnType<typeof setInterval> | null = null;
+  private listenerVisibilidad: (() => void) | null = null;
+
+  readonly enTransito = computed(() => {
+    const e = this.estado();
+    return (
+      this.cargando() ||
+      this.procesando() ||
+      e?.estado === 'solicitud_web_pendiente' ||
+      e?.estado === 'cesion_en_curso' ||
+      e?.estado === 'devolucion_en_curso'
+    );
+  });
+
   readonly puedeEscribirWeb = computed(() => {
     const e = this.estado();
     if (!e) return false;
@@ -85,6 +99,33 @@ export class ControlOperacionesService {
   headersVersion(): HttpHeaders {
     const v = this.estado()?.version;
     return v ? new HttpHeaders({ 'X-Control-Version': String(v) }) : new HttpHeaders();
+  }
+
+  iniciarSeguimiento(): void {
+    this.detenerSeguimiento();
+    void this.cargarEstado();
+    this.timerSeguimiento = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void this.cargarEstado();
+      }
+    }, 5000);
+    this.listenerVisibilidad = () => {
+      if (document.visibilityState === 'visible') {
+        void this.cargarEstado();
+      }
+    };
+    document.addEventListener('visibilitychange', this.listenerVisibilidad);
+  }
+
+  detenerSeguimiento(): void {
+    if (this.timerSeguimiento) {
+      clearInterval(this.timerSeguimiento);
+      this.timerSeguimiento = null;
+    }
+    if (this.listenerVisibilidad) {
+      document.removeEventListener('visibilitychange', this.listenerVisibilidad);
+      this.listenerVisibilidad = null;
+    }
   }
 
   async cargarEstado(): Promise<EstadoControlDetalle | null> {

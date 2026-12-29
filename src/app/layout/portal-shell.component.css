@@ -282,16 +282,54 @@
 
 .control-bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  flex-direction: column;
+  gap: 0.5rem;
   margin-bottom: 1rem;
-  padding: 0.7rem 1rem;
+  padding: 0.65rem 1rem;
   border-radius: 16px;
   border: 1px solid var(--cc-border-soft);
   background: var(--cc-surface);
   transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.control-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.control-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cc-border-soft);
+  overflow: hidden;
+}
+
+.control-progress-fill {
+  width: 38%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cc-primary);
+  animation: ccControlProgress 1.3s ease-in-out infinite;
+}
+
+@keyframes ccControlProgress {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control-progress-fill {
+    width: 100%;
+    animation: none;
+  }
 }
 
 .control-bar-info {

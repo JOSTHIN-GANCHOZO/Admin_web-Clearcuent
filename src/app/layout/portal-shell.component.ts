@@ -41,7 +41,7 @@ export class PortalShellComponent implements OnInit, OnDestroy {
     window.addEventListener('scroll', this.manejarActividad, { passive: true });
     this.reiniciarTemporizador();
     if (this.authService.rol() === 'MERCHANT') {
-      void this.controlService.cargarEstado();
+      this.controlService.iniciarSeguimiento();
     }
   }
 
@@ -49,6 +49,7 @@ export class PortalShellComponent implements OnInit, OnDestroy {
     window.removeEventListener('pointerdown', this.manejarActividad);
     window.removeEventListener('keydown', this.manejarActividad);
     window.removeEventListener('scroll', this.manejarActividad);
+    this.controlService.detenerSeguimiento();
     if (this.temporizadorInactividad) {
       clearTimeout(this.temporizadorInactividad);
       this.temporizadorInactividad = null;
