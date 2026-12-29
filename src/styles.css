@@ -704,3 +704,25 @@ textarea {
     transition: none !important;
   }
 }
+
+.price-pill-bar { grid-template-columns: repeat(2, 1fr) !important; width: min(260px, 100%) !important; }
+.price-pill-thumb { width: calc((100% - 8px) / 2) !important; }
+.price-display { display: flex; align-items: baseline; gap: 0.35rem; }
+.price-display strong { font-size: 2.2rem; font-weight: 800; color: var(--cc-text); letter-spacing: -0.03em; }
+.price-display span { font-size: 0.88rem; font-weight: 600; color: var(--cc-text-muted); }
+.sec-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.15rem; }
+@media (max-width: 900px) { .sec-grid-2 { grid-template-columns: 1fr; } }
+
+.price-switcher-wrap { flex-direction: column; align-items: center; gap: 0.6rem; }
+.annual-save-chip { padding: 0.24rem 0.75rem; border-radius: 999px; background: var(--cc-primary-soft); color: var(--cc-primary-hover); font-size: 0.76rem; font-weight: 800; }
+.price-save-note { margin-left: 0.35rem; padding: 0.18rem 0.55rem; border-radius: 999px; background: var(--cc-primary-soft); color: var(--cc-primary-hover); font-size: 0.74rem; font-weight: 800; }
+.cmp-accordion-wrap { max-width: 940px; margin: 1.5rem auto 0; }
+.cmp-panel { padding: 0 1.25rem 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+.cmp-note { margin: 0; padding: 0.75rem 0.95rem; border-radius: 12px; background: var(--cc-bg); border: 1px solid var(--cc-border); font-size: 0.85rem; color: var(--cc-text-secondary); line-height: 1.45; }
+.cmp-group { border: 1px solid var(--cc-border); border-radius: 14px; overflow: hidden; background: var(--cc-surface); }
+.cmp-group-head, .cmp-row { display: grid; grid-template-columns: 1.8fr 0.7fr 0.7fr; gap: 0.75rem; padding: 0.65rem 0.95rem; font-size: 0.85rem; align-items: center; }
+.cmp-group-head { background: var(--cc-bg); font-weight: 800; color: var(--cc-text); }
+.cmp-group-head span, .cmp-row span:nth-child(2), .cmp-row span:nth-child(3) { text-align: center; }
+.cmp-row { border-top: 1px solid var(--cc-border); color: var(--cc-text-secondary); }
+.cmp-pro-val { font-weight: 700; color: var(--cc-primary-hover); }
+@media (max-width: 640px) { .cmp-group-head, .cmp-row { grid-template-columns: 1.3fr 0.8fr 0.8fr; font-size: 0.78rem; padding: 0.55rem 0.65rem; } }
