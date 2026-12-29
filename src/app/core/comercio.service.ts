@@ -6,6 +6,7 @@ import {
   ClienteComercioWeb,
   ConfigRecordatoriosWeb,
   CuentaCobroWeb,
+  DetalleClienteComercioWeb,
   DetalleVentaComercioWeb,
   EgresoComercioWeb,
   ResumenComercioWeb,
@@ -28,6 +29,12 @@ export class ComercioService {
       this.http.get<{ clientes: ClienteComercioWeb[] }>(`${this.baseWeb}/clientes`, { params }),
     );
     return resp.clientes;
+  }
+
+  async obtenerDetalleCliente(id: string): Promise<DetalleClienteComercioWeb> {
+    return firstValueFrom(
+      this.http.get<DetalleClienteComercioWeb>(`${this.baseWeb}/clientes/${id}`),
+    );
   }
 
   async crearCliente(payload: {

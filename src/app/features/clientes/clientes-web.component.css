@@ -153,6 +153,76 @@
   animation: ccModalEntrada 0.2s ease-out;
 }
 
+.modal-card-wide {
+  max-width: 680px;
+}
+
+.ficha-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.ficha-nota {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--cc-text-secondary);
+}
+
+.ficha-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.ficha-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.65rem;
+}
+
+.ficha-stat {
+  padding: 0.75rem;
+  border-radius: var(--cc-radius-md);
+  border: 1px solid var(--cc-border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ficha-stat span {
+  font-size: 0.76rem;
+  color: var(--cc-text-muted);
+}
+
+.ficha-list,
+.ficha-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.ficha-item {
+  padding: 0.7rem;
+  border-radius: var(--cc-radius-md);
+  border: 1px solid var(--cc-border-soft);
+}
+
+.ficha-item-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.texto-tachado {
+  text-decoration: line-through;
+  color: var(--cc-text-muted);
+}
+
 .modal-card h2 {
   margin: 0;
   padding-bottom: 0.65rem;

@@ -36,6 +36,48 @@
           <span class="kpi-hint">Del {{ e.desde }} al {{ e.hasta }}</span>
         }
       </article>
+      @if (piloto(); as p) {
+        <article class="cc-card kpi-card">
+          <span class="kpi-label">Activos 7d / 30d (operación válida)</span>
+          <strong class="kpi-value">{{ p.activos7d }} / {{ p.activos30d }}</strong>
+          <span class="kpi-hint">
+            Ventas, abonos independientes o egresos vigentes · Corte {{ p.fechaCorte }}
+          </span>
+        </article>
+        <article class="cc-card kpi-card">
+          <span class="kpi-label">Primera venta válida</span>
+          <strong class="kpi-value">
+            {{ p.primeraVenta.conVenta }}/{{ p.primeraVenta.total }} ({{ p.primeraVenta.porcentaje }}%)
+          </strong>
+          <span class="kpi-hint">
+            Excluye {{ p.cuentasPruebaExcluidas }} cuenta(s) de prueba · Canal: {{ p.canal.etiqueta }}
+          </span>
+        </article>
+        <article class="cc-card kpi-card">
+          <span class="kpi-label">Retención cohorte D7</span>
+          @if (p.retencionD7.sinDatosSuficientes) {
+            <strong class="kpi-value">Aún sin datos suficientes</strong>
+            <span class="kpi-hint">Ninguna cohorte cerró su día 7 local</span>
+          } @else {
+            <strong class="kpi-value">
+              {{ p.retencionD7.activos }}/{{ p.retencionD7.elegibles }} ({{ p.retencionD7.porcentaje }}%)
+            </strong>
+            <span class="kpi-hint">Operaron exactamente en el día 7 desde su registro</span>
+          }
+        </article>
+        <article class="cc-card kpi-card">
+          <span class="kpi-label">Retención cohorte D30</span>
+          @if (p.retencionD30.sinDatosSuficientes) {
+            <strong class="kpi-value">Aún sin datos suficientes</strong>
+            <span class="kpi-hint">Ninguna cohorte cerró su día 30 local</span>
+          } @else {
+            <strong class="kpi-value">
+              {{ p.retencionD30.activos }}/{{ p.retencionD30.elegibles }} ({{ p.retencionD30.porcentaje }}%)
+            </strong>
+            <span class="kpi-hint">Operaron exactamente en el día 30 desde su registro</span>
+          }
+        </article>
+      }
     </div>
 
     <section class="cc-card chart-card">

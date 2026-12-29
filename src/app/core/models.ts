@@ -90,6 +90,73 @@ export interface ClienteComercioWeb {
   actualizadoEn: string;
 }
 
+export interface DetalleClienteComercioWeb {
+  cliente: {
+    id: string;
+    nombre: string;
+    telefono: string;
+    direccion: string | null;
+    notas: string | null;
+    recordatoriosActivos: boolean;
+    limiteCredito: number | null;
+    comportamientoPago: ComportamientoPagoCliente;
+    actualizadoEn: string;
+  };
+  resumen: {
+    saldoPendiente: number;
+    montoVencido: number;
+    creditosActivos: number;
+    limiteCredito: number | null;
+    creditoDisponible: number | null;
+    proximaCuota: {
+      ventaId: string;
+      numero: number;
+      fechaVencimiento: string;
+      saldo: number;
+      estado: string;
+    } | null;
+    ultimaActividad: string | null;
+  };
+  creditos: {
+    ventaId: string;
+    fecha: string;
+    total: number;
+    pagoInicial: number;
+    pagado: number;
+    saldo: number;
+    estado: string;
+    numeroCuotas: number | null;
+    frecuencia: string | null;
+    revisar: boolean;
+    codigoComprobante: string | null;
+    cuotas: {
+      id: string;
+      numero: number;
+      fechaVencimiento: string;
+      monto: number;
+      montoPagado: number;
+      saldo: number;
+      estado: string;
+    }[];
+  }[];
+  historial: {
+    id: string;
+    tipoMovimiento: 'venta' | 'pago';
+    ventaId: string;
+    fecha: string;
+    titulo: string;
+    estado: string;
+    importe: number;
+    esAnulado: boolean;
+    motivoAnulacion: string | null;
+    revisar: boolean;
+    codigoComprobante: string | null;
+    metodoPago?: 'efectivo' | 'transferencia';
+    referencia?: string | null;
+  }[];
+  consultadoEn: string;
+}
+
 export interface VentaComercioWeb {
   id: string;
   clienteId: string | null;
@@ -192,7 +259,38 @@ export interface CuentaComercianteAdmin {
   id: string;
   nombre: string;
   negocio: string;
+  esCuentaPrueba?: boolean;
   fechaRegistro: string;
+}
+
+export interface MetricaCohorteRetencionAdmin {
+  dia: 7 | 30;
+  elegibles: number;
+  activos: number;
+  porcentaje: number | null;
+  sinDatosSuficientes: boolean;
+}
+
+export interface MetricasPilotoAdmin {
+  zona: 'America/Guayaquil';
+  fechaCorte: string;
+  generadoEn: string;
+  totalComerciantesValidos: number;
+  cuentasPruebaExcluidas: number;
+  activos7d: number;
+  activos30d: number;
+  primeraVenta: {
+    conVenta: number;
+    total: number;
+    porcentaje: number;
+  };
+  retencionD7: MetricaCohorteRetencionAdmin;
+  retencionD30: MetricaCohorteRetencionAdmin;
+  canal: {
+    estado: 'sin_atribuir';
+    etiqueta: 'Sin atribuir';
+    nota: string;
+  };
 }
 
 export interface ListaCuentasAdmin {

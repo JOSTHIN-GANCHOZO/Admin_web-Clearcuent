@@ -4,6 +4,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
   EstadisticasRegistrosAdmin,
   ListaCuentasAdmin,
+  MetricasPilotoAdmin,
   PeriodoEstadisticasAdmin,
   ResumenAdmin,
 } from '../../core/models';
@@ -21,10 +22,12 @@ export class AdminDashboardComponent implements OnInit {
   private readonly adminService = inject(AdminService);
 
   readonly resumen = signal<ResumenAdmin | null>(null);
+  readonly piloto = signal<MetricasPilotoAdmin | null>(null);
   readonly estadisticas = signal<EstadisticasRegistrosAdmin | null>(null);
   readonly cuentas = signal<ListaCuentasAdmin | null>(null);
   readonly periodo = signal<PeriodoEstadisticasAdmin>('diario');
   readonly paginaActual = signal(1);
+  private serieSolicitudSeq = 0;
 
   readonly cargando = signal(true);
   readonly cargandoSerie = signal(false);
@@ -49,12 +52,14 @@ export class AdminDashboardComponent implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      const [resumen, estadisticas, cuentas] = await Promise.all([
+      const [resumen, piloto, estadisticas, cuentas] = await Promise.all([
         this.adminService.obtenerResumen(),
+        this.adminService.obtenerMetricasPiloto(),
         this.adminService.obtenerEstadisticasRegistros(this.periodo()),
         this.adminService.listarCuentas(this.paginaActual(), 20),
       ]);
       this.resumen.set(resumen);
+      this.piloto.set(piloto);
       this.estadisticas.set(estadisticas);
       this.cuentas.set(cuentas);
     } catch (err) {
@@ -67,15 +72,22 @@ export class AdminDashboardComponent implements OnInit {
   async cambiarPeriodo(nuevoPeriodo: PeriodoEstadisticasAdmin): Promise<void> {
     if (this.periodo() === nuevoPeriodo) return;
     this.periodo.set(nuevoPeriodo);
+    const seq = ++this.serieSolicitudSeq;
     this.cargandoSerie.set(true);
     this.error.set(null);
     try {
       const estadisticas = await this.adminService.obtenerEstadisticasRegistros(nuevoPeriodo);
-      this.estadisticas.set(estadisticas);
+      if (seq === this.serieSolicitudSeq) {
+        this.estadisticas.set(estadisticas);
+      }
     } catch (err) {
-      this.error.set(this.extraerMensajeError(err, 'No se pudieron cargar las estadísticas.'));
+      if (seq === this.serieSolicitudSeq) {
+        this.error.set(this.extraerMensajeError(err, 'No se pudieron cargar las estadísticas.'));
+      }
     } finally {
-      this.cargandoSerie.set(false);
+      if (seq === this.serieSolicitudSeq) {
+        this.cargandoSerie.set(false);
+      }
     }
   }
 
