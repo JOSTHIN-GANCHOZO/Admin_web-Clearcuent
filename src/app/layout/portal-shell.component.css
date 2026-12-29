@@ -302,10 +302,16 @@
 
 .control-progress-track {
   width: 100%;
-  height: 4px;
+  height: 3px;
   border-radius: 999px;
   background: var(--cc-border-soft);
   overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.control-progress-visible {
+  opacity: 1;
 }
 
 .control-progress-fill {

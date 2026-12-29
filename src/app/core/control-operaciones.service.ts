@@ -106,12 +106,12 @@ export class ControlOperacionesService {
     void this.cargarEstado();
     this.timerSeguimiento = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void this.cargarEstado();
+        void this.cargarEstado(true);
       }
     }, 5000);
     this.listenerVisibilidad = () => {
       if (document.visibilityState === 'visible') {
-        void this.cargarEstado();
+        void this.cargarEstado(true);
       }
     };
     document.addEventListener('visibilitychange', this.listenerVisibilidad);
@@ -128,18 +128,24 @@ export class ControlOperacionesService {
     }
   }
 
-  async cargarEstado(): Promise<EstadoControlDetalle | null> {
-    this.cargando.set(true);
+  async cargarEstado(silencioso = false): Promise<EstadoControlDetalle | null> {
+    if (!silencioso) {
+      this.cargando.set(true);
+    }
     try {
       const resp = await firstValueFrom(this.http.get<EstadoControlDetalle>(`${this.baseUrl}/estado`));
       this.estado.set(resp);
       this.errorMensaje.set(null);
       return resp;
     } catch {
-      this.errorMensaje.set('No pudimos comprobar qué dispositivo tiene el control. Revisa el estado antes de continuar.');
+      if (!silencioso) {
+        this.errorMensaje.set('No pudimos comprobar qué dispositivo tiene el control. Revisa el estado antes de continuar.');
+      }
       return null;
     } finally {
-      this.cargando.set(false);
+      if (!silencioso) {
+        this.cargando.set(false);
+      }
     }
   }
 

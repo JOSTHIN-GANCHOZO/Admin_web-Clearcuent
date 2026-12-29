@@ -288,11 +288,15 @@
               }
             </div>
           </div>
-          @if (controlService.enTransito()) {
-            <div class="control-progress-track" role="progressbar" aria-label="Sincronizando estado de control">
-              <div class="control-progress-fill"></div>
-            </div>
-          }
+          <div
+            class="control-progress-track"
+            [class.control-progress-visible]="controlService.enTransito()"
+            [attr.aria-hidden]="!controlService.enTransito()"
+            role="progressbar"
+            aria-label="Sincronizando estado de control"
+          >
+            <div class="control-progress-fill"></div>
+          </div>
         </section>
       }
       <router-outlet />
