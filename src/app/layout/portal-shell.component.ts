@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../core/auth.service';
+import { ControlOperacionesService } from '../core/control-operaciones.service';
 import { ToastService } from '../core/toast.service';
 import { ConfirmacionModalComponent } from '../shared/confirmacion-modal/confirmacion-modal.component';
 import { TemaBotonComponent } from '../shared/tema-boton/tema-boton.component';
@@ -18,6 +19,7 @@ const INACTIVIDAD_MERCHANT_MS = 15 * 60 * 1000;
 })
 export class PortalShellComponent implements OnInit, OnDestroy {
   protected readonly authService = inject(AuthService);
+  protected readonly controlService = inject(ControlOperacionesService);
   private readonly toastService = inject(ToastService);
 
   readonly colapsado = signal(false);
@@ -28,6 +30,9 @@ export class PortalShellComponent implements OnInit, OnDestroy {
   private temporizadorInactividad: ReturnType<typeof setTimeout> | null = null;
   private readonly manejarActividad = (): void => {
     this.reiniciarTemporizador();
+    if (this.authService.rol() === 'MERCHANT') {
+      void this.controlService.cargarEstado();
+    }
   };
 
   ngOnInit(): void {
@@ -35,6 +40,9 @@ export class PortalShellComponent implements OnInit, OnDestroy {
     window.addEventListener('keydown', this.manejarActividad, { passive: true });
     window.addEventListener('scroll', this.manejarActividad, { passive: true });
     this.reiniciarTemporizador();
+    if (this.authService.rol() === 'MERCHANT') {
+      void this.controlService.cargarEstado();
+    }
   }
 
   ngOnDestroy(): void {

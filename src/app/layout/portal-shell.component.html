@@ -226,6 +226,76 @@
 
   <main class="main-content">
     <div class="content-inner">
+      @if (authService.rol() === 'MERCHANT') {
+        <section class="control-bar" aria-live="polite">
+          <div class="control-bar-info">
+            <span
+              class="control-dot"
+              [class.control-dot-web]="controlService.puedeEscribirWeb()"
+              [class.control-dot-pending]="
+                controlService.estado()?.estado === 'solicitud_web_pendiente' ||
+                controlService.estado()?.estado === 'cesion_en_curso' ||
+                controlService.estado()?.estado === 'devolucion_en_curso'
+              "
+              [class.control-dot-warn]="controlService.estado()?.estado === 'recuperacion_pendiente'"
+            ></span>
+            <strong class="control-title">{{ controlService.etiquetaEstado() }}</strong>
+            @if (controlService.mensajeContextual(); as msg) {
+              <span class="control-msg">{{ msg }}</span>
+            }
+            @if (controlService.errorMensaje(); as errMsg) {
+              <span class="control-err">{{ errMsg }}</span>
+            }
+          </div>
+          <div class="control-bar-actions">
+            @if (controlService.estado()?.estado === 'movil_activo') {
+              <button
+                type="button"
+                class="cc-btn cc-btn-primary cc-btn-sm"
+                [disabled]="controlService.procesando()"
+                (click)="controlService.solicitarControlWeb()"
+              >
+                Operar desde esta computadora
+              </button>
+            } @else if (controlService.estado()?.estado === 'solicitud_web_pendiente') {
+              <button
+                type="button"
+                class="cc-btn cc-btn-ghost cc-btn-sm"
+                [disabled]="controlService.procesando()"
+                (click)="controlService.cancelarSolicitud()"
+              >
+                Cancelar solicitud
+              </button>
+            } @else if (controlService.puedeEscribirWeb()) {
+              <button
+                type="button"
+                class="cc-btn cc-btn-ghost cc-btn-sm"
+                [disabled]="controlService.procesando()"
+                (click)="controlService.devolverControl()"
+              >
+                Devolver control
+              </button>
+            } @else if (controlService.estado()?.estado === 'recuperacion_pendiente') {
+              <button
+                type="button"
+                class="cc-btn cc-btn-primary cc-btn-sm"
+                [disabled]="controlService.procesando()"
+                (click)="controlService.recuperarControl('conciliar')"
+              >
+                Confirmar y conciliar
+              </button>
+            }
+            <button
+              type="button"
+              class="cc-btn cc-btn-ghost cc-btn-sm"
+              [disabled]="controlService.cargando()"
+              (click)="controlService.cargarEstado()"
+            >
+              Comprobar estado
+            </button>
+          </div>
+        </section>
+      }
       <router-outlet />
     </div>
   </main>

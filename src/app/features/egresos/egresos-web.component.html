@@ -14,10 +14,25 @@
             Registra egresos operativos o inversiones de inventario con sincronización al móvil.
           </p>
         </div>
-        <button type="button" class="cc-btn cc-btn-hero" (click)="abrirNuevo()">
+        <button
+          type="button"
+          class="cc-btn cc-btn-hero"
+          [disabled]="!controlService.puedeEscribirWeb()"
+          [title]="
+            controlService.puedeEscribirWeb()
+              ? 'Registrar nuevo egreso'
+              : controlService.mensajeContextual() || 'Requiere control operativo en esta computadora'
+          "
+          (click)="abrirNuevo()"
+        >
           + Nuevo egreso
         </button>
       </div>
+      @if (!controlService.puedeEscribirWeb()) {
+        <p class="hero-subtitle" role="status">
+          {{ controlService.mensajeContextual() || 'Activa el control en esta computadora para registrar o anular egresos.' }}
+        </p>
+      }
 
       <div class="hero-kpis">
         <div class="hero-kpi">

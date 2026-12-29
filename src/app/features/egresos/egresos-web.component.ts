@@ -3,6 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { FormsModule } from '@angular/forms';
 
 import { ComercioService } from '../../core/comercio.service';
+import { ControlOperacionesService } from '../../core/control-operaciones.service';
 import { EgresoComercioWeb } from '../../core/models';
 import { RefrescoVivoService } from '../../core/refresco-vivo.service';
 import { ToastService } from '../../core/toast.service';
@@ -20,6 +21,7 @@ const PRECIO_REGEX = /^\d+([.,]\d{1,2})?$/;
 })
 export class EgresosWebComponent implements OnInit {
   private readonly comercioService = inject(ComercioService);
+  protected readonly controlService = inject(ControlOperacionesService);
   private readonly toastService = inject(ToastService);
   private readonly refrescoVivo = inject(RefrescoVivoService);
   private readonly destroyRef = inject(DestroyRef);
@@ -150,6 +152,9 @@ export class EgresosWebComponent implements OnInit {
     } catch (err) {
       this.confirmacionVisible.set(false);
       this.formError.set(this.extraerMensaje(err, 'No se pudo registrar el egreso.'));
+      if (err instanceof HttpErrorResponse && err.status === 409) {
+        void this.controlService.cargarEstado();
+      }
     } finally {
       this.procesandoConfirmacion.set(false);
       this.guardando.set(false);
@@ -175,6 +180,9 @@ export class EgresosWebComponent implements OnInit {
     } catch (err) {
       this.egresoAAnular.set(null);
       this.error.set(this.extraerMensaje(err, 'No se pudo anular el egreso.'));
+      if (err instanceof HttpErrorResponse && err.status === 409) {
+        void this.controlService.cargarEstado();
+      }
     } finally {
       this.anulando.set(false);
     }

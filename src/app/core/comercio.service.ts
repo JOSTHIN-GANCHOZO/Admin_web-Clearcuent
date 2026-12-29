@@ -2,6 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { ControlOperacionesService } from './control-operaciones.service';
+
 import {
   ClienteComercioWeb,
   ConfigRecordatoriosWeb,
@@ -16,6 +18,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ComercioService {
   private readonly http = inject(HttpClient);
+  private readonly controlService = inject(ControlOperacionesService);
   private readonly baseWeb = '/api/v1/web/comercio';
 
   async obtenerResumen(): Promise<ResumenComercioWeb> {
@@ -62,7 +65,11 @@ export class ComercioService {
       limite_credito?: number | null;
     },
   ): Promise<void> {
-    await firstValueFrom(this.http.patch(`/api/v1/clientes/${id}`, payload));
+    await firstValueFrom(
+      this.http.patch(`/api/v1/clientes/${id}`, payload, {
+        headers: this.controlService.headersVersion(),
+      }),
+    );
   }
 
   async listarVentas(filtros?: { estado?: string; modalidad?: string }): Promise<VentaComercioWeb[]> {
@@ -98,17 +105,23 @@ export class ComercioService {
     fecha: string;
   }): Promise<EgresoComercioWeb> {
     const resp = await firstValueFrom(
-      this.http.post<{ egreso: EgresoComercioWeb }>(`${this.baseWeb}/egresos`, payload),
+      this.http.post<{ egreso: EgresoComercioWeb }>(`${this.baseWeb}/egresos`, payload, {
+        headers: this.controlService.headersVersion(),
+      }),
     );
     return resp.egreso;
   }
 
   async anularEgreso(id: string, motivoAnulacion: string): Promise<void> {
     await firstValueFrom(
-      this.http.patch(`/api/v1/egresos/${id}`, {
-        estado: 'anulado',
-        motivo_anulacion: motivoAnulacion,
-      }),
+      this.http.patch(
+        `/api/v1/egresos/${id}`,
+        {
+          estado: 'anulado',
+          motivo_anulacion: motivoAnulacion,
+        },
+        { headers: this.controlService.headersVersion() },
+      ),
     );
   }
 

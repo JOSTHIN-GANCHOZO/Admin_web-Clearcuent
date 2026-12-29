@@ -1,0 +1,187 @@
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+export type EstadoControlWeb =
+  | 'movil_activo'
+  | 'solicitud_web_pendiente'
+  | 'cesion_en_curso'
+  | 'web_activo'
+  | 'devolucion_en_curso'
+  | 'recuperacion_pendiente';
+
+export interface EstadoControlDetalle {
+  estado: EstadoControlWeb;
+  titular: 'movil' | 'web' | 'ninguno';
+  version: number;
+  dispositivo_id: string | null;
+  sesion_web_id: string | null;
+  es_esta_sesion_web: boolean;
+  solicitud_id: string | null;
+  punto_corte_cursor: string | null;
+  motivo_bloqueo: string | null;
+  requiere_conciliacion: boolean;
+  movil_compatible: boolean;
+  ultima_sync_completa_en: string | null;
+  actualizado_en: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ControlOperacionesService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = '/api/v1/control';
+
+  readonly estado = signal<EstadoControlDetalle | null>(null);
+  readonly cargando = signal(false);
+  readonly procesando = signal(false);
+  readonly errorMensaje = signal<string | null>(null);
+
+  readonly puedeEscribirWeb = computed(() => {
+    const e = this.estado();
+    if (!e) return false;
+    return e.estado === 'web_activo' && e.titular === 'web' && (e.es_esta_sesion_web || !e.sesion_web_id);
+  });
+
+  readonly etiquetaEstado = computed(() => {
+    const e = this.estado();
+    if (!e) return 'Comprobando control...';
+    switch (e.estado) {
+      case 'movil_activo':
+        return 'Operando desde el celular';
+      case 'solicitud_web_pendiente':
+      case 'cesion_en_curso':
+      case 'devolucion_en_curso':
+        return 'Transferencia pendiente';
+      case 'web_activo':
+        return e.es_esta_sesion_web || !e.sesion_web_id
+          ? 'Operando desde esta computadora'
+          : 'Operando en otra sesión web';
+      case 'recuperacion_pendiente':
+        return 'Requiere revisión';
+    }
+  });
+
+  readonly mensajeContextual = computed(() => {
+    const e = this.estado();
+    if (!e) return '';
+    if (e.estado === 'movil_activo') {
+      return 'Tu celular tiene el control. Conéctalo y sincroniza para operar desde esta computadora.';
+    }
+    if (e.estado === 'solicitud_web_pendiente') {
+      return 'Abre ClearCuent en tu celular para aceptar la solicitud.';
+    }
+    if (e.estado === 'cesion_en_curso' || e.estado === 'devolucion_en_curso') {
+      return 'Estamos sincronizando los movimientos de tu celular. Podrás continuar cuando terminen.';
+    }
+    if (e.estado === 'web_activo' && !e.es_esta_sesion_web && e.sesion_web_id) {
+      return 'Otra sesión web tiene el control operativo en este momento.';
+    }
+    if (e.estado === 'recuperacion_pendiente') {
+      return 'No pudimos comprobar qué dispositivo tiene el control. Revisa el estado antes de continuar.';
+    }
+    return '';
+  });
+
+  headersVersion(): HttpHeaders {
+    const v = this.estado()?.version;
+    return v ? new HttpHeaders({ 'X-Control-Version': String(v) }) : new HttpHeaders();
+  }
+
+  async cargarEstado(): Promise<EstadoControlDetalle | null> {
+    this.cargando.set(true);
+    try {
+      const resp = await firstValueFrom(this.http.get<EstadoControlDetalle>(`${this.baseUrl}/estado`));
+      this.estado.set(resp);
+      this.errorMensaje.set(null);
+      return resp;
+    } catch {
+      this.errorMensaje.set('No pudimos comprobar qué dispositivo tiene el control. Revisa el estado antes de continuar.');
+      return null;
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  async solicitarControlWeb(): Promise<EstadoControlDetalle | null> {
+    this.procesando.set(true);
+    this.errorMensaje.set(null);
+    try {
+      const resp = await firstValueFrom(
+        this.http.post<EstadoControlDetalle>(`${this.baseUrl}/solicitar-web`, {
+          solicitud_id: crypto.randomUUID(),
+          version_esperada: this.estado()?.version,
+        }),
+      );
+      this.estado.set(resp);
+      return resp;
+    } catch (err: unknown) {
+      this.asignarError(err);
+      await this.cargarEstado();
+      return null;
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  async cancelarSolicitud(): Promise<void> {
+    const solicitudId = this.estado()?.solicitud_id;
+    if (!solicitudId) return;
+    this.procesando.set(true);
+    try {
+      const resp = await firstValueFrom(
+        this.http.post<EstadoControlDetalle>(`${this.baseUrl}/cancelar`, {
+          solicitud_id: solicitudId,
+        }),
+      );
+      this.estado.set(resp);
+      this.errorMensaje.set(null);
+    } catch (err: unknown) {
+      this.asignarError(err);
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  async devolverControl(): Promise<void> {
+    this.procesando.set(true);
+    this.errorMensaje.set(null);
+    try {
+      const resp = await firstValueFrom(
+        this.http.post<EstadoControlDetalle>(`${this.baseUrl}/devolver-movil`, {
+          solicitud_id: crypto.randomUUID(),
+        }),
+      );
+      this.estado.set(resp);
+    } catch (err: unknown) {
+      this.asignarError(err);
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  async recuperarControl(accion: 'recuperar' | 'conciliar' = 'recuperar'): Promise<void> {
+    this.procesando.set(true);
+    this.errorMensaje.set(null);
+    try {
+      const resp = await firstValueFrom(
+        this.http.post<EstadoControlDetalle>(`${this.baseUrl}/recuperar-web`, {
+          solicitud_id: crypto.randomUUID(),
+          confirmacion_riesgo: true,
+          accion,
+        }),
+      );
+      this.estado.set(resp);
+    } catch (err: unknown) {
+      this.asignarError(err);
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  private asignarError(err: unknown): void {
+    const mensaje =
+      (err as { error?: { error?: { mensaje?: string } } })?.error?.error?.mensaje ??
+      'No fue posible actualizar el control operativo.';
+    this.errorMensaje.set(mensaje);
+  }
+}
