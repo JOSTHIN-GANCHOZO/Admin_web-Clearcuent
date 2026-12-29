@@ -86,13 +86,14 @@
 .bars-grid {
   display: flex;
   align-items: flex-end;
-  gap: 0.35rem;
+  gap: 0.25rem;
   overflow-x: auto;
   padding: 0.5rem 0.15rem 0.25rem;
 }
 
 .bar-col {
-  flex: 1 0 28px;
+  flex: 1 1 20px;
+  min-width: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
