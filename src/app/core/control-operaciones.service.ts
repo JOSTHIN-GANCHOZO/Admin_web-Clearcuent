@@ -2,6 +2,8 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { ToastService } from './toast.service';
+
 export type EstadoControlWeb =
   | 'movil_activo'
   | 'solicitud_web_pendiente'
@@ -29,6 +31,7 @@ export interface EstadoControlDetalle {
 @Injectable({ providedIn: 'root' })
 export class ControlOperacionesService {
   private readonly http = inject(HttpClient);
+  private readonly toastService = inject(ToastService);
   private readonly baseUrl = '/api/v1/control';
 
   readonly estado = signal<EstadoControlDetalle | null>(null);
@@ -133,13 +136,26 @@ export class ControlOperacionesService {
       this.cargando.set(true);
     }
     try {
+      const anterior = this.estado()?.estado;
       const resp = await firstValueFrom(this.http.get<EstadoControlDetalle>(`${this.baseUrl}/estado`));
       this.estado.set(resp);
       this.errorMensaje.set(null);
+      if (anterior && anterior !== resp.estado) {
+        if (resp.estado === 'web_activo') {
+          this.toastService.exito('Ya puedes operar desde esta computadora.', 'Control transferido');
+        } else if (resp.estado === 'movil_activo' && (anterior === 'devolucion_en_curso' || anterior === 'web_activo')) {
+          this.toastService.exito('El control regresó a tu celular.', 'Control devuelto');
+        } else if (resp.estado === 'movil_activo' && anterior === 'solicitud_web_pendiente') {
+          this.toastService.error('La solicitud fue rechazada o cancelada desde el celular.', 'Control en celular');
+        }
+      }
       return resp;
     } catch {
       if (!silencioso) {
-        this.errorMensaje.set('No pudimos comprobar qué dispositivo tiene el control. Revisa el estado antes de continuar.');
+        this.toastService.error(
+          'No pudimos comprobar qué dispositivo tiene el control.',
+          'Control operativo',
+        );
       }
       return null;
     } finally {
@@ -160,6 +176,7 @@ export class ControlOperacionesService {
         }),
       );
       this.estado.set(resp);
+      this.toastService.exito('Abre ClearCuent en tu celular para aceptar la solicitud.', 'Solicitud enviada');
       return resp;
     } catch (err: unknown) {
       this.asignarError(err);
@@ -182,6 +199,7 @@ export class ControlOperacionesService {
       );
       this.estado.set(resp);
       this.errorMensaje.set(null);
+      this.toastService.exito('Solicitud cancelada. El celular mantiene el control.', 'Transferencia cancelada');
     } catch (err: unknown) {
       this.asignarError(err);
     } finally {
@@ -199,6 +217,12 @@ export class ControlOperacionesService {
         }),
       );
       this.estado.set(resp);
+      this.toastService.exito(
+        resp.estado === 'movil_activo'
+          ? 'El control regresó a tu celular.'
+          : 'Devolución iniciada. El celular sincronizará y retomará el control.',
+        'Control en devolución',
+      );
     } catch (err: unknown) {
       this.asignarError(err);
     } finally {
@@ -229,6 +253,6 @@ export class ControlOperacionesService {
     const mensaje =
       (err as { error?: { error?: { mensaje?: string } } })?.error?.error?.mensaje ??
       'No fue posible actualizar el control operativo.';
-    this.errorMensaje.set(mensaje);
+    this.toastService.error(mensaje, 'Control operativo');
   }
 }
