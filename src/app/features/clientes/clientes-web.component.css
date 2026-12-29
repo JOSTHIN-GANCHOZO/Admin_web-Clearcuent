@@ -136,7 +136,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 1.5rem 1rem;
 }
 
@@ -157,6 +157,7 @@
 .modal-card-wide {
   max-width: 680px;
   max-height: calc(100vh - 2.5rem);
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
