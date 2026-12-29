@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 import { ComercioService } from '../../core/comercio.service';
+import { ControlOperacionesService } from '../../core/control-operaciones.service';
 import { ClienteComercioWeb, DetalleClienteComercioWeb } from '../../core/models';
 import { RefrescoVivoService } from '../../core/refresco-vivo.service';
 import { ToastService } from '../../core/toast.service';
@@ -21,6 +22,7 @@ import { ConfirmacionModalComponent } from '../../shared/confirmacion-modal/conf
 export class ClientesWebComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly comercioService = inject(ComercioService);
+  readonly controlOperaciones = inject(ControlOperacionesService);
   private readonly toastService = inject(ToastService);
   private readonly refrescoVivo = inject(RefrescoVivoService);
   private readonly destroyRef = inject(DestroyRef);
@@ -220,7 +222,16 @@ export class ClientesWebComponent implements OnInit {
     this.modalAbierto.set(true);
   }
 
-  etiquetaComportamiento(c: ClienteComercioWeb): string {
+  readonly puedeEnviarEstadoCuenta = computed(() => this.controlOperaciones.puedeEscribirWeb());
+
+  readonly motivoEstadoCuentaBloqueado = computed(() => {
+    const msg = this.controlOperaciones.mensajeContextual();
+    return msg
+      ? `${msg} No se envía el estado de cuenta hasta sincronizar para evitar saldos desactualizados.`
+      : 'Toma el control en esta computadora y sincroniza tu celular antes de enviar el estado de cuenta.';
+  });
+
+  etiquetaComportamiento(c: { comportamientoPago?: string | null }): string {
     switch (c.comportamientoPago) {
       case 'puntual':
         return 'Puntual';
@@ -233,8 +244,47 @@ export class ClientesWebComponent implements OnInit {
     }
   }
 
+  inicialesCliente(nombre: string): string {
+    const partes = nombre.trim().split(/\s+/).filter(Boolean);
+    if (partes.length === 0) return 'CL';
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[1][0]).toUpperCase();
+  }
+
+  porcentajeLimiteUsado(resumen: DetalleClienteComercioWeb['resumen']): number {
+    if (!resumen.limiteCredito || resumen.limiteCredito <= 0) return 0;
+    return Math.min(100, Math.round((resumen.saldoPendiente / resumen.limiteCredito) * 100));
+  }
+
+  async enviarEstadoCuentaDesdeFicha(det: DetalleClienteComercioWeb): Promise<void> {
+    await this.enviarEstadoCuenta({
+      nombre: det.cliente.nombre,
+      telefono: det.cliente.telefono,
+      creditosActivos: det.resumen.creditosActivos,
+      saldoPendiente: det.resumen.saldoPendiente,
+    });
+  }
+
   async enviarEstadoCuentaWhatsApp(cliente: ClienteComercioWeb): Promise<void> {
-    const telefonoLimpio = cliente.telefono.replace(/\D/g, '');
+    await this.enviarEstadoCuenta({
+      nombre: cliente.nombre,
+      telefono: cliente.telefono,
+      creditosActivos: cliente.creditosActivos,
+      saldoPendiente: cliente.saldoPendiente,
+    });
+  }
+
+  private async enviarEstadoCuenta(datos: {
+    nombre: string;
+    telefono: string;
+    creditosActivos: number;
+    saldoPendiente: number;
+  }): Promise<void> {
+    if (!this.puedeEnviarEstadoCuenta()) {
+      this.toastService.error(this.motivoEstadoCuentaBloqueado());
+      return;
+    }
+    const telefonoLimpio = datos.telefono.replace(/\D/g, '');
     if (!telefonoLimpio) {
       this.toastService.error('El cliente no tiene un teléfono válido para WhatsApp.');
       return;
@@ -258,7 +308,7 @@ export class ClientesWebComponent implements OnInit {
     const sesion = this.authService.sesion();
     const nombreComercio =
       sesion?.usuario.negocio?.trim() || sesion?.usuario.nombre?.trim() || 'ClearCuent';
-    const mensaje = `*${nombreComercio}*\n*Estado de cuenta*\n\nHola *${cliente.nombre}*, te compartimos el resumen de tu cuenta:\n\n• *Créditos activos:* ${cliente.creditosActivos}\n• *Total adeudado:* ${this.dinero(cliente.saldoPendiente)}${textoCuentas}\n\n¡Muchas gracias por tu preferencia!`;
+    const mensaje = `*${nombreComercio}*\n*Estado de cuenta*\n\nHola *${datos.nombre}*, te compartimos el resumen de tu cuenta:\n\n• *Créditos activos:* ${datos.creditosActivos}\n• *Total adeudado:* ${this.dinero(datos.saldoPendiente)}${textoCuentas}\n\n¡Muchas gracias por tu preferencia!`;
     const url = `https://wa.me/${telefonoLimpio}?text=${encodeURIComponent(mensaje)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   }

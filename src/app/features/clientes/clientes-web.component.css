@@ -167,8 +167,36 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 0.75rem;
-  padding-bottom: 0.65rem;
+  padding-bottom: 0.85rem;
   border-bottom: 1px solid var(--cc-border-soft);
+}
+
+.ficha-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.ficha-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--cc-hero-gradient);
+  color: #f5fff9;
+  font-weight: 800;
+  font-size: 0.95rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(7, 86, 61, 0.22);
+}
+
+.ficha-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .ficha-head h2 {
@@ -178,40 +206,189 @@
 
 .ficha-nota {
   margin: 0;
-  font-size: 0.82rem;
-  color: var(--cc-text-secondary);
+  font-size: 0.8rem;
+  color: var(--cc-text-muted);
+}
+
+.ficha-alerta-control {
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-warning-soft);
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  color: var(--cc-warning);
+  font-size: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
 }
 
 .ficha-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-surface-alt);
+  border: 1px solid var(--cc-border-soft);
+}
+
+.ficha-tab {
+  border: 0;
+  background: transparent;
+  color: var(--cc-text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.42rem 0.72rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ficha-tab:hover {
+  color: var(--cc-text);
+}
+
+.ficha-tab-active {
+  background: var(--cc-surface);
+  color: var(--cc-primary);
+  box-shadow: 0 2px 6px rgba(5, 36, 26, 0.08);
 }
 
 .ficha-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 0.65rem;
 }
 
 .ficha-stat {
-  padding: 0.75rem;
+  padding: 0.8rem 0.9rem;
   border-radius: var(--cc-radius-md);
   border: 1px solid var(--cc-border-soft);
+  background: var(--cc-surface-alt);
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.25rem;
+}
+
+.ficha-stat-accent {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.ficha-stat-danger {
+  border-color: rgba(220, 38, 38, 0.28);
+  background: var(--cc-danger-soft);
+}
+
+.ficha-stat-danger strong {
+  color: var(--cc-danger);
 }
 
 .ficha-stat strong {
-  font-size: 0.96rem;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .ficha-stat span {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--cc-text-muted);
+}
+
+.ficha-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--cc-border-soft);
+  overflow: hidden;
+  margin-top: 0.2rem;
+}
+
+.ficha-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cc-primary);
+  transition: width 0.25s ease;
+}
+
+.ficha-proxima-cuota {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: var(--cc-radius-md);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.ficha-cuota-monto {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-primary);
+}
+
+.ficha-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding-top: 0.25rem;
+}
+
+.ficha-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.ficha-contact-card {
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--cc-radius-md);
+  border: 1px solid var(--cc-border-soft);
+  background: var(--cc-surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ficha-contact-wide {
+  grid-column: 1 / -1;
+}
+
+.ficha-rec-note {
+  margin: 0.45rem 0 0;
+}
+
+.ficha-metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--cc-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ficha-revisar-tag {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cc-warning);
+}
+
+.ficha-ver-ventas {
+  display: inline-block;
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--cc-primary);
+  text-decoration: none;
+}
+
+.ficha-ver-ventas:hover {
+  text-decoration: underline;
 }
 
 .ficha-list,
@@ -222,14 +399,16 @@
 }
 
 .ficha-item {
-  padding: 0.7rem;
+  padding: 0.8rem 0.9rem;
   border-radius: var(--cc-radius-md);
   border: 1px solid var(--cc-border-soft);
+  background: var(--cc-surface-alt);
 }
 
 .ficha-item-top {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 0.5rem;
 }
 
