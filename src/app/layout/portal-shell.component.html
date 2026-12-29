@@ -279,6 +279,18 @@
                 >
                   Confirmar y conciliar
                 </button>
+              } @else if (
+                controlService.estado()?.estado === 'cesion_en_curso' ||
+                controlService.estado()?.estado === 'devolucion_en_curso'
+              ) {
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-ghost cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="controlService.recuperarControl('conciliar')"
+                >
+                  Desbloquear y tomar control
+                </button>
               }
             </div>
           </div>
