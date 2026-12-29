@@ -173,27 +173,48 @@
           }
         </div>
 
-        <div class="field">
-          <div class="cc-field-top">
-            <label for="cli-telefono">Teléfono / WhatsApp</label>
-            <span class="cc-field-hint">{{ formTelefono().trim().length }}/32</span>
+        <div class="modal-form-grid">
+          <div class="field">
+            <div class="cc-field-top">
+              <label for="cli-telefono">Teléfono / WhatsApp</label>
+              <span class="cc-field-hint">{{ formTelefono().trim().length }}/32</span>
+            </div>
+            <input
+              id="cli-telefono"
+              name="cliTelefono"
+              type="tel"
+              maxlength="32"
+              class="cc-input"
+              [class.cc-input-error]="errorTelefono() !== null"
+              placeholder="Ej. +593991234567"
+              [ngModel]="formTelefono()"
+              (ngModelChange)="formTelefono.set($event); telefonoTocado.set(true)"
+              (blur)="telefonoTocado.set(true)"
+              required
+            />
+            @if (errorTelefono(); as errT) {
+              <span class="cc-field-error">{{ errT }}</span>
+            }
           </div>
-          <input
-            id="cli-telefono"
-            name="cliTelefono"
-            type="tel"
-            maxlength="32"
-            class="cc-input"
-            [class.cc-input-error]="errorTelefono() !== null"
-            placeholder="Ej. +593991234567"
-            [ngModel]="formTelefono()"
-            (ngModelChange)="formTelefono.set($event); telefonoTocado.set(true)"
-            (blur)="telefonoTocado.set(true)"
-            required
-          />
-          @if (errorTelefono(); as errT) {
-            <span class="cc-field-error">{{ errT }}</span>
-          }
+
+          <div class="field">
+            <label for="cli-limite">Límite de crédito (opcional, USD)</label>
+            <input
+              id="cli-limite"
+              name="cliLimite"
+              type="text"
+              inputmode="decimal"
+              class="cc-input"
+              [class.cc-input-error]="errorLimiteCredito() !== null"
+              placeholder="Sin límite (ej. 150.00)"
+              [ngModel]="formLimiteCredito()"
+              (ngModelChange)="formLimiteCredito.set($event); limiteTocado.set(true)"
+              (blur)="limiteTocado.set(true)"
+            />
+            @if (errorLimiteCredito(); as errLim) {
+              <span class="cc-field-error">{{ errLim }}</span>
+            }
+          </div>
         </div>
 
         <div class="field">
@@ -228,25 +249,6 @@
             [ngModel]="formNotas()"
             (ngModelChange)="formNotas.set($event)"
           ></textarea>
-        </div>
-
-        <div class="field">
-          <label for="cli-limite">Límite de crédito (opcional, USD)</label>
-          <input
-            id="cli-limite"
-            name="cliLimite"
-            type="text"
-            inputmode="decimal"
-            class="cc-input"
-            [class.cc-input-error]="errorLimiteCredito() !== null"
-            placeholder="Sin límite (ej. 150.00)"
-            [ngModel]="formLimiteCredito()"
-            (ngModelChange)="formLimiteCredito.set($event); limiteTocado.set(true)"
-            (blur)="limiteTocado.set(true)"
-          />
-          @if (errorLimiteCredito(); as errLim) {
-            <span class="cc-field-error">{{ errLim }}</span>
-          }
         </div>
 
         <label class="checkbox-row">
