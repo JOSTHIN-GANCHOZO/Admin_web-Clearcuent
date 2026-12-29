@@ -200,7 +200,15 @@
 
 .row-actions {
   display: inline-flex;
+  align-items: center;
   gap: 0.4rem;
+}
+
+.btn-icon-trash {
+  padding: 0.42rem 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .empty-state {
