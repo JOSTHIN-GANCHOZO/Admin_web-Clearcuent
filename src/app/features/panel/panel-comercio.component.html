@@ -129,7 +129,15 @@
                       [class.badge-danger]="cuota.estado === 'vencida'"
                       [class.cc-badge-muted]="cuota.estado !== 'vencida'"
                     >
-                      {{ cuota.estado === 'vencida' ? 'Vencida' : cuota.estado }}
+                      {{
+                        cuota.estado === 'vencida'
+                          ? 'Vencida'
+                          : cuota.estado === 'parcial'
+                            ? 'Parcial'
+                            : cuota.estado === 'pendiente'
+                              ? 'Pendiente'
+                              : cuota.estado
+                      }}
                     </span>
                   </td>
                   <td class="col-right cell-strong">{{ dinero(cuota.saldo) }}</td>

@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 import { ComercioService } from '../../core/comercio.service';
-import { ClienteComercioWeb } from '../../core/models';
+import { ClienteComercioWeb, DetalleClienteComercioWeb } from '../../core/models';
 import { RefrescoVivoService } from '../../core/refresco-vivo.service';
 import { ToastService } from '../../core/toast.service';
 import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
@@ -13,7 +14,7 @@ import { ConfirmacionModalComponent } from '../../shared/confirmacion-modal/conf
 @Component({
   selector: 'app-clientes-web',
   standalone: true,
-  imports: [FormsModule, CargaPantallaComponent, ConfirmacionModalComponent],
+  imports: [FormsModule, RouterLink, CargaPantallaComponent, ConfirmacionModalComponent],
   templateUrl: './clientes-web.component.html',
   styleUrl: './clientes-web.component.css',
 })
@@ -45,6 +46,16 @@ export class ClientesWebComponent implements OnInit {
   readonly limiteTocado = signal(false);
   readonly confirmacionVisible = signal(false);
   readonly procesandoConfirmacion = signal(false);
+
+  readonly fichaClienteId = signal<string | null>(null);
+  readonly fichaDetalle = signal<DetalleClienteComercioWeb | null>(null);
+  readonly cargandoFicha = signal(false);
+  readonly errorFicha = signal<string | null>(null);
+  readonly tabFicha = signal<'resumen' | 'contacto' | 'recordatorios' | 'creditos' | 'historial'>(
+    'resumen',
+  );
+  readonly limiteHistorialFicha = signal(20);
+  private fichaSeq = 0;
 
   readonly errorLimiteCredito = computed(() => {
     if (!this.limiteTocado()) return null;
@@ -121,6 +132,58 @@ export class ClientesWebComponent implements OnInit {
 
   dinero(centavos: number): string {
     return `$${(Number(centavos) / 100).toFixed(2)}`;
+  }
+
+  async abrirFicha(cliente: ClienteComercioWeb): Promise<void> {
+    this.fichaClienteId.set(cliente.id);
+    this.fichaDetalle.set(null);
+    this.errorFicha.set(null);
+    this.tabFicha.set('resumen');
+    this.limiteHistorialFicha.set(20);
+    await this.cargarFicha(cliente.id);
+  }
+
+  async actualizarFicha(): Promise<void> {
+    const id = this.fichaClienteId();
+    if (!id) return;
+    await this.cargarFicha(id);
+  }
+
+  cerrarFicha(): void {
+    this.fichaSeq += 1;
+    this.fichaClienteId.set(null);
+    this.fichaDetalle.set(null);
+    this.errorFicha.set(null);
+  }
+
+  private async cargarFicha(id: string): Promise<void> {
+    const seq = ++this.fichaSeq;
+    this.cargandoFicha.set(true);
+    this.errorFicha.set(null);
+    try {
+      const detalle = await this.comercioService.obtenerDetalleCliente(id);
+      if (seq === this.fichaSeq) {
+        this.fichaDetalle.set(detalle);
+      }
+    } catch (err) {
+      if (seq === this.fichaSeq) {
+        this.errorFicha.set(this.extraerMensaje(err, 'No se pudo cargar la ficha del cliente.'));
+      }
+    } finally {
+      if (seq === this.fichaSeq) {
+        this.cargandoFicha.set(false);
+      }
+    }
+  }
+
+  formatearHoraConsulta(iso: string): string {
+    const fecha = new Date(iso);
+    if (Number.isNaN(fecha.getTime())) return iso;
+    return new Intl.DateTimeFormat('es-EC', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).format(fecha);
   }
 
   abrirNuevo(): void {

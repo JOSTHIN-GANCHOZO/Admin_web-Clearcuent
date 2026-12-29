@@ -214,12 +214,18 @@
 }
 
 @if (modalCambioClaveAbierto()) {
-  <div class="modal-backdrop" (click)="cerrarModalCambioClave()">
+  <div
+    class="modal-backdrop"
+    tabindex="-1"
+    (click)="cerrarModalCambioClave()"
+    (keydown.escape)="cerrarModalCambioClave()"
+  >
     <div
       class="cc-card modal-card"
       role="dialog"
       aria-modal="true"
       (click)="$event.stopPropagation()"
+      (keydown)="$event.stopPropagation()"
     >
       <h2>
         {{ pasoClave() === 'formulario' ? 'Cambiar contraseña' : 'Verificar código' }}

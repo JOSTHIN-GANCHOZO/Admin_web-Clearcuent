@@ -67,9 +67,9 @@
                 <tr>
                   <td>
                     <div class="cell-strong">{{ c.nombre }}</div>
-                    @if (c.direccion) {
-                      <div class="cell-sub">{{ c.direccion }}</div>
-                    }
+                    <div class="cell-sub">
+                      ID {{ c.id.slice(0, 8) }}@if (c.direccion) { · {{ c.direccion }} }
+                    </div>
                   </td>
                   <td>{{ c.telefono }}</td>
                   <td>
@@ -100,6 +100,13 @@
                   </td>
                   <td class="col-right">
                     <div class="actions-cell">
+                      <button
+                        type="button"
+                        class="cc-btn cc-btn-primary cc-btn-sm"
+                        (click)="abrirFicha(c)"
+                      >
+                        Ver ficha
+                      </button>
                       @if (c.saldoPendiente > 0) {
                         <button
                           type="button"
@@ -245,6 +252,139 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+}
+
+@if (fichaClienteId()) {
+  <div class="modal-backdrop">
+    <div class="cc-card modal-card modal-card-wide" role="dialog" aria-modal="true" aria-label="Ficha de cliente">
+      <div class="ficha-head">
+        <div>
+          <h2>{{ fichaDetalle()?.cliente?.nombre ?? 'Ficha del cliente' }}</h2>
+          @if (fichaDetalle(); as det) {
+            <p class="cell-sub">
+              ID {{ det.cliente.id.slice(0, 8) }} · Datos consultados a las {{ formatearHoraConsulta(det.consultadoEn) }}
+            </p>
+          }
+        </div>
+        <div class="actions-cell">
+          <button type="button" class="cc-btn cc-btn-secondary cc-btn-sm" [disabled]="cargandoFicha()" (click)="actualizarFicha()">
+            Actualizar
+          </button>
+          <button type="button" class="cc-btn cc-btn-secondary cc-btn-sm" (click)="cerrarFicha()">
+            Cerrar
+          </button>
+        </div>
+      </div>
+
+      <p class="ficha-nota">
+        El saldo refleja lo recibido en el servidor. Para registrar una venta o abono, usa la aplicación móvil.
+      </p>
+
+      @if (cargandoFicha() && !fichaDetalle()) {
+        <div class="empty-state">Consultando expediente del cliente...</div>
+      } @else if (errorFicha(); as errF) {
+        <div class="cc-alert-error" role="alert">{{ errF }}</div>
+      } @else if (fichaDetalle(); as det) {
+        <div class="ficha-tabs" role="tablist" aria-label="Secciones de la ficha">
+          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'resumen'" [class.cc-btn-secondary]="tabFicha() !== 'resumen'" [attr.aria-selected]="tabFicha() === 'resumen'" (click)="tabFicha.set('resumen')">Resumen</button>
+          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'contacto'" [class.cc-btn-secondary]="tabFicha() !== 'contacto'" [attr.aria-selected]="tabFicha() === 'contacto'" (click)="tabFicha.set('contacto')">Contacto</button>
+          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'recordatorios'" [class.cc-btn-secondary]="tabFicha() !== 'recordatorios'" [attr.aria-selected]="tabFicha() === 'recordatorios'" (click)="tabFicha.set('recordatorios')">Recordatorios</button>
+          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'creditos'" [class.cc-btn-secondary]="tabFicha() !== 'creditos'" [attr.aria-selected]="tabFicha() === 'creditos'" (click)="tabFicha.set('creditos')">Créditos ({{ det.creditos.length }})</button>
+          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'historial'" [class.cc-btn-secondary]="tabFicha() !== 'historial'" [attr.aria-selected]="tabFicha() === 'historial'" (click)="tabFicha.set('historial')">Historial ({{ det.historial.length }})</button>
+        </div>
+
+        @if (tabFicha() === 'resumen') {
+          <div class="ficha-grid">
+            <div class="ficha-stat"><span>Saldo pendiente</span><strong>{{ dinero(det.resumen.saldoPendiente) }}</strong></div>
+            <div class="ficha-stat"><span>Monto vencido</span><strong>{{ dinero(det.resumen.montoVencido) }}</strong></div>
+            <div class="ficha-stat"><span>Créditos activos</span><strong>{{ det.resumen.creditosActivos }}</strong></div>
+            <div class="ficha-stat">
+              <span>Límite / Disponible</span>
+              <strong>
+                @if (det.resumen.limiteCredito !== null) {
+                  {{ dinero(det.resumen.limiteCredito) }} / {{ dinero(det.resumen.creditoDisponible ?? 0) }}
+                } @else {
+                  Sin límite
+                }
+              </strong>
+            </div>
+          </div>
+          @if (det.resumen.proximaCuota; as prox) {
+            <p class="cell-sub">Próxima cuota: #{{ prox.numero }} · vence {{ prox.fechaVencimiento }} · {{ dinero(prox.saldo) }}</p>
+          }
+        }
+
+        @if (tabFicha() === 'contacto') {
+          <div class="ficha-list">
+            <div><span class="cell-sub">Nombre</span><div class="cell-strong">{{ det.cliente.nombre }}</div></div>
+            <div><span class="cell-sub">Teléfono</span><div class="cell-strong">{{ det.cliente.telefono }}</div></div>
+            <div><span class="cell-sub">Dirección</span><div>{{ det.cliente.direccion || 'No registrada' }}</div></div>
+            <div><span class="cell-sub">Notas</span><div>{{ det.cliente.notas || 'Sin notas' }}</div></div>
+          </div>
+        }
+
+        @if (tabFicha() === 'recordatorios') {
+          <div class="ficha-list">
+            <div>
+              <span class="cell-sub">Estado de avisos</span>
+              <div class="cell-strong">{{ det.cliente.recordatoriosActivos ? 'Activos para este cliente' : 'Pausados para este cliente' }}</div>
+            </div>
+            <p class="cell-sub">La configuración general de días y horario se consulta en Configuración. Los envíos manuales se realizan desde la app móvil.</p>
+          </div>
+        }
+
+        @if (tabFicha() === 'creditos') {
+          @if (det.creditos.length === 0) {
+            <div class="empty-state">Este cliente no tiene ventas a crédito registradas.</div>
+          } @else {
+            <div class="ficha-scroll">
+              @for (cred of det.creditos; track cred.ventaId) {
+                <div class="ficha-item">
+                  <div class="ficha-item-top">
+                    <strong>{{ cred.fecha }} · {{ cred.codigoComprobante || cred.ventaId.slice(0, 8) }}</strong>
+                    <span class="cc-badge">{{ cred.estado }}</span>
+                  </div>
+                  <div class="cell-sub">
+                    Total {{ dinero(cred.total) }} · Inicial {{ dinero(cred.pagoInicial) }} · Pagado {{ dinero(cred.pagado) }} · Saldo {{ dinero(cred.saldo) }}
+                  </div>
+                  @if (cred.revisar) {
+                    <div class="cell-sub">Requiere revisión por cobro concurrente.</div>
+                  }
+                  <a routerLink="/ventas" class="cell-sub">Ver en Ventas</a>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        @if (tabFicha() === 'historial') {
+          @if (det.historial.length === 0) {
+            <div class="empty-state">Este cliente aún no tiene ventas ni abonos registrados.</div>
+          } @else {
+            <div class="ficha-scroll">
+              @for (mov of det.historial.slice(0, limiteHistorialFicha()); track mov.tipoMovimiento + '-' + mov.id) {
+                <div class="ficha-item">
+                  <div class="ficha-item-top">
+                    <strong>{{ mov.titulo }}</strong>
+                    <strong [class.texto-tachado]="mov.esAnulado">{{ dinero(mov.importe) }}</strong>
+                  </div>
+                  <div class="cell-sub">
+                    {{ mov.fecha }} · {{ mov.estado }}@if (mov.codigoComprobante) { · {{ mov.codigoComprobante }} }
+                    @if (mov.motivoAnulacion) { · Motivo: {{ mov.motivoAnulacion }} }
+                  </div>
+                </div>
+              }
+              @if (det.historial.length > limiteHistorialFicha()) {
+                <button type="button" class="cc-btn cc-btn-secondary cc-btn-sm" (click)="limiteHistorialFicha.set(limiteHistorialFicha() + 20)">
+                  Mostrar más movimientos
+                </button>
+              }
+            </div>
+          }
+        }
+      }
     </div>
   </div>
 }

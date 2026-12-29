@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   EstadisticasRegistrosAdmin,
   ListaCuentasAdmin,
+  MetricasPilotoAdmin,
   PeriodoEstadisticasAdmin,
   ResumenAdmin,
 } from '../../core/models';
@@ -16,6 +17,10 @@ export class AdminService {
 
   async obtenerResumen(): Promise<ResumenAdmin> {
     return firstValueFrom(this.http.get<ResumenAdmin>(`${this.baseUrl}/resumen`));
+  }
+
+  async obtenerMetricasPiloto(): Promise<MetricasPilotoAdmin> {
+    return firstValueFrom(this.http.get<MetricasPilotoAdmin>(`${this.baseUrl}/piloto`));
   }
 
   async obtenerEstadisticasRegistros(

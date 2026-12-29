@@ -9,7 +9,7 @@ import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantal
 import { ConfirmacionModalComponent } from '../../shared/confirmacion-modal/confirmacion-modal.component';
 import { SinAutocompletadoInicialDirective } from '../../shared/directives/sin-autocompletado-inicial.directive';
 
-type SesionActivaDetalle = {
+interface SesionActivaDetalle {
   id: string;
   tipo: 'web' | 'movil';
   actual: boolean;
@@ -17,9 +17,9 @@ type SesionActivaDetalle = {
   creadoEn: string;
   expiraEn: string;
   ultimaActividad: string;
-};
+}
 
-type DatosCuentaResp = {
+interface DatosCuentaResp {
   usuario: {
     id: string;
     nombre: string;
@@ -30,7 +30,7 @@ type DatosCuentaResp = {
   };
   sesionesActivas: number;
   sesiones?: SesionActivaDetalle[];
-};
+}
 
 const ZONAS_COMUNES = [
   'America/Guayaquil',
