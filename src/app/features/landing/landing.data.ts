@@ -56,7 +56,7 @@ export const HERO_TEXTO = {
   subtitulo:
     'Organiza tus clientes, registra ventas al contado o en cuotas y controla cuánto te deben desde tu celular o computadora.',
   confianza: [
-    'Acceso gratuito por ahora',
+    'Gratuita durante el lanzamiento',
     'Funciona sin conexión',
     'Control de cuotas y abonos',
   ],
@@ -186,91 +186,20 @@ export const PASOS_REALES = [
   },
 ] as const;
 
-export const PLANES_PREVIA: readonly PlanComercial[] = [
-  {
-    id: 'gratis',
-    nombre: 'ClearCuent Gratis',
-    badge: 'Plan base',
-    publico: 'Ideal para empezar a organizar tu negocio.',
-    precioMensual: '$0',
-    precioAnual: '$0',
-    destacado: false,
-    cta: 'Empezar gratis',
-    caracteristicas: [
-      'Hasta 30 clientes y hasta 30 productos.',
-      'Ventas al contado, a crédito (hasta 12 cuotas) y abonos ilimitados.',
-      'Registro de gastos, inversiones y comprobantes PDF.',
-      'Recordatorios manuales por WhatsApp y 1 cuenta de cobro.',
-      'Funcionamiento sin internet y sincronización automática.',
-      'Acceso desde la aplicación móvil.',
-    ],
-  },
-  {
-    id: 'pro',
-    nombre: 'ClearCuent Pro',
-    badge: 'Recomendado · Vista previa',
-    publico: 'Para negocios que necesitan mayor capacidad y control.',
-    precioMensual: '$3,99',
-    precioAnual: '$39,90',
-    destacado: true,
-    cta: 'Probar gratis por ahora',
-    caracteristicas: [
-      'Clientes y productos ilimitados (todo lo incluido en Gratis).',
-      'Control de inventario, actualización de stock y stock mínimo.',
-      'Indicador de puntualidad y límites de crédito por cliente.',
-      'Recordatorios personalizables y pausa por cliente.',
-      'Hasta 5 cuentas de cobro y fotografías de pagos.',
-      'Resumen diario en la app y acceso completo al Portal Web.',
-    ],
-  },
-] as const;
-
-export const COMPARATIVA_PLANES: readonly ComparativaCategoria[] = [
-  {
-    categoria: 'Cuenta y seguridad (igual en ambos planes)',
-    filas: [
-      { funcion: 'Registro con correo, Google y verificación', gratis: 'Incluido', pro: 'Incluido' },
-      { funcion: 'Recuperación de contraseña y bloqueo por intentos', gratis: 'Incluido', pro: 'Incluido' },
-      { funcion: 'Perfil, modo claro/oscuro y eliminación de cuenta', gratis: 'Incluido', pro: 'Incluido' },
-      { funcion: 'Dispositivos móviles activos simultáneos', gratis: '1 dispositivo', pro: '1 dispositivo' },
-    ],
-  },
-  {
-    categoria: 'Almacenamiento y sincronización',
-    filas: [
-      { funcion: 'Funcionamiento sin internet y almacenamiento local cifrado', gratis: 'Incluido', pro: 'Incluido' },
-      { funcion: 'Sincronización y acceso al historial completo', gratis: 'Incluido', pro: 'Incluido' },
-      { funcion: 'Plazo máximo sin sincronizar para nuevos registros', gratis: '7 días', pro: '7 días' },
-    ],
-  },
-  {
-    categoria: 'Clientes, catálogo e inventario',
-    filas: [
-      { funcion: 'Clientes activos y productos registrados', gratis: 'Hasta 30 c/u', pro: 'Ilimitados' },
-      { funcion: 'Código, precio de venta y costo de productos', gratis: 'Incluido', pro: 'Incluido' },
-      { funcion: 'Control de stock, stock mínimo y fotos desde web', gratis: '—', pro: 'Incluido' },
-      { funcion: 'Indicador de puntualidad, límite de crédito y pausa', gratis: '—', pro: 'Incluido' },
-    ],
-  },
-  {
-    categoria: 'Ventas, abonos y cobranzas',
-    filas: [
-      { funcion: 'Ventas contado/crédito (hasta 12 cuotas) y abonos', gratis: 'Ilimitados', pro: 'Ilimitados' },
-      { funcion: 'Comprobantes PDF y gastos/inversiones', gratis: 'Incluido', pro: 'Incluido' },
-      { funcion: 'Adjuntar fotografías de pagos', gratis: '—', pro: 'Incluido' },
-      { funcion: 'Cuentas de cobro configurables', gratis: '1 cuenta', pro: 'Hasta 5 cuentas' },
-      { funcion: 'Plantillas personalizadas y resumen diario en la app', gratis: '—', pro: 'Incluido' },
-    ],
-  },
-  {
-    categoria: 'Acceso web y soporte',
-    filas: [
-      { funcion: 'Aplicación móvil Android', gratis: 'Incluido', pro: 'Incluido' },
-      { funcion: 'Portal Web completo desde computadora', gratis: '—', pro: 'Incluido' },
-      { funcion: 'Solicitudes de mejora desde la app', gratis: 'Incluido', pro: 'Incluido' },
-    ],
-  },
-] as const;
+export const ACCESO_LANZAMIENTO_GRATUITO = {
+  eyebrow: 'Lanzamiento gratuito',
+  titulo: 'Todas las funcionalidades disponibles son gratuitas durante el lanzamiento',
+  subtitulo:
+    'Empieza a usar ClearCuent en tu negocio sin tarjetas ni restricciones por plan mientras validamos esta etapa con comerciantes reales.',
+  badge: 'Sin costo en lanzamiento',
+  resumen: 'Acceso completo a las herramientas disponibles para comerciantes en móvil y web.',
+  incluye: [
+    'Clientes, ventas al contado y a crédito (1 a 12 cuotas sin intereses).',
+    'Registro de abonos, gastos, inversiones y comprobantes PDF informativos.',
+    'Operación offline en la app móvil Android y sincronización automática.',
+    'Portal Web complementario con catálogo, clientes, egresos, resumen y recordatorios.',
+  ],
+} as const;
 
 export const PILARES_SEGURIDAD: readonly PilarSeguridad[] = [
   {
@@ -304,7 +233,7 @@ export const FAQS_REALES = [
   {
     pregunta: '¿Cuánto cuesta usar ClearCuent?',
     respuesta:
-      'Actualmente el acceso es gratuito mientras se aprueban los planes comerciales definitivos. En la sección de Precios puedes ver la propuesta preliminar entre ClearCuent Gratis ($0) y ClearCuent Pro ($3,99/mes o $39,90/año).',
+      'Todas las funcionalidades disponibles son gratuitas durante el lanzamiento para que puedas probar ClearCuent en tu negocio sin costo ni tarjeta.',
   },
   {
     pregunta: '¿Puedo usarla sin internet y qué operaciones requieren conexión?',

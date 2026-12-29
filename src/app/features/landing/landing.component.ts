@@ -11,13 +11,12 @@ import { RouterLink } from '@angular/router';
 
 import { TemaBotonComponent } from '../../shared/tema-boton/tema-boton.component';
 import {
+  ACCESO_LANZAMIENTO_GRATUITO,
   BENEFICIOS_REALES,
-  COMPARATIVA_PLANES,
   FAQS_REALES,
   HERO_TEXTO,
   PASOS_REALES,
   PILARES_SEGURIDAD,
-  PLANES_PREVIA,
   PLATAFORMAS_REALES,
   PROBLEMAS_SOLUCIONES,
   PUBLICO_OBJETIVO,
@@ -37,8 +36,6 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
   readonly isScrolled = signal(false);
   readonly scrollProgress = signal(0);
   readonly pasoActivo = signal<1 | 2 | 3>(1);
-  readonly periodoPrecio = signal<'mensual' | 'anual'>('mensual');
-  readonly comparativaAbierta = signal(false);
   readonly faqAbierta = signal<number | null>(0);
 
   readonly hero = HERO_TEXTO;
@@ -47,8 +44,7 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
   readonly beneficios = BENEFICIOS_REALES;
   readonly plataformas = PLATAFORMAS_REALES;
   readonly pasos = PASOS_REALES;
-  readonly planes = PLANES_PREVIA;
-  readonly comparativaPlanes = COMPARATIVA_PLANES;
+  readonly accesoGratuito = ACCESO_LANZAMIENTO_GRATUITO;
   readonly seguridad = PILARES_SEGURIDAD;
   readonly faqs = FAQS_REALES;
 
@@ -99,10 +95,6 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
 
   alternarFaq(indice: number): void {
     this.faqAbierta.update((actual) => (actual === indice ? null : indice));
-  }
-
-  alternarComparativa(): void {
-    this.comparativaAbierta.update((actual) => !actual);
   }
 
   irASeccion(id: string, evento: Event): void {
