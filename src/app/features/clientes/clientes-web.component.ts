@@ -328,9 +328,14 @@ export class ClientesWebComponent implements OnInit {
     this.modalAbierto.set(true);
   }
 
-  readonly puedeEnviarEstadoCuenta = computed(() => this.controlOperaciones.puedeEscribirWeb());
+  readonly puedeEnviarEstadoCuenta = computed(() =>
+    this.controlOperaciones.puedeEnviarSaldoDefinitivo(),
+  );
 
   readonly motivoEstadoCuentaBloqueado = computed(() => {
+    if (this.controlOperaciones.saldoPorVerificar()) {
+      return 'Saldo por verificar tras recuperación de emergencia. Concilia los movimientos antes de compartir estados de cuenta.';
+    }
     const msg = this.controlOperaciones.mensajeContextual();
     return msg
       ? `${msg} No se envía el estado de cuenta hasta sincronizar para evitar saldos desactualizados.`
@@ -364,6 +369,7 @@ export class ClientesWebComponent implements OnInit {
 
   async enviarEstadoCuentaDesdeFicha(det: DetalleClienteComercioWeb): Promise<void> {
     await this.enviarEstadoCuenta({
+      id: det.cliente.id,
       nombre: det.cliente.nombre,
       telefono: det.cliente.telefono,
       creditosActivos: det.resumen.creditosActivos,
@@ -373,6 +379,7 @@ export class ClientesWebComponent implements OnInit {
 
   async enviarEstadoCuentaWhatsApp(cliente: ClienteComercioWeb): Promise<void> {
     await this.enviarEstadoCuenta({
+      id: cliente.id,
       nombre: cliente.nombre,
       telefono: cliente.telefono,
       creditosActivos: cliente.creditosActivos,
@@ -381,13 +388,36 @@ export class ClientesWebComponent implements OnInit {
   }
 
   private async enviarEstadoCuenta(datos: {
+    id: string;
     nombre: string;
     telefono: string;
     creditosActivos: number;
     saldoPendiente: number;
   }): Promise<void> {
+    const estadoActual = await this.controlOperaciones.cargarEstado(true);
+    if (!estadoActual) {
+      this.toastService.error(
+        'No pudimos comprobar el estado del control en el servidor. Intenta nuevamente antes de enviar.',
+      );
+      return;
+    }
     if (!this.puedeEnviarEstadoCuenta()) {
       this.toastService.error(this.motivoEstadoCuentaBloqueado());
+      return;
+    }
+    let creditosActivos = datos.creditosActivos;
+    let saldoPendiente = datos.saldoPendiente;
+    try {
+      const detalleFresco = await this.comercioService.obtenerDetalleCliente(datos.id);
+      creditosActivos = detalleFresco.resumen.creditosActivos;
+      saldoPendiente = detalleFresco.resumen.saldoPendiente;
+      if (this.fichaDetalle()?.cliente.id === datos.id) {
+        this.fichaDetalle.set(detalleFresco);
+      }
+    } catch {
+      this.toastService.error(
+        'No pudimos actualizar el saldo actual del cliente desde el servidor.',
+      );
       return;
     }
     const telefonoLimpio = datos.telefono.replace(/\D/g, '');
@@ -414,7 +444,7 @@ export class ClientesWebComponent implements OnInit {
     const sesion = this.authService.sesion();
     const nombreComercio =
       sesion?.usuario.negocio?.trim() || sesion?.usuario.nombre?.trim() || 'ClearCuent';
-    const mensaje = `*${nombreComercio}*\n*Estado de cuenta*\n\nHola *${datos.nombre}*, te compartimos el resumen de tu cuenta:\n\n• *Créditos activos:* ${datos.creditosActivos}\n• *Total adeudado:* ${this.dinero(datos.saldoPendiente)}${textoCuentas}\n\n¡Muchas gracias por tu preferencia!`;
+    const mensaje = `*${nombreComercio}*\n*Estado de cuenta*\n\nHola *${datos.nombre}*, te compartimos el resumen de tu cuenta:\n\n• *Créditos activos:* ${creditosActivos}\n• *Total adeudado:* ${this.dinero(saldoPendiente)}${textoCuentas}\n\n¡Muchas gracias por tu preferencia!`;
     const url = `https://wa.me/${telefonoLimpio}?text=${encodeURIComponent(mensaje)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   }

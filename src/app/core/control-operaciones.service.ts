@@ -28,6 +28,60 @@ export interface EstadoControlDetalle {
   actualizado_en: string;
 }
 
+export interface ConciliacionMovimientoWeb {
+  id: string;
+  conciliacion_id: string;
+  origen: 'telefono_recuperado' | 'evidencia_manual';
+  clasificacion: 'confirmado' | 'ausente' | 'ambiguo' | 'contradictorio';
+  decision: 'pendiente' | 'enlazado_existente' | 'registrado_nuevo' | 'descartado';
+  tipo_registro: string;
+  referencia_origen: string | null;
+  entidad_vinculada_id: string | null;
+  cliente_id: string | null;
+  venta_id: string | null;
+  monto_centavos: number;
+  fecha_operacion: string;
+  metodo_pago: 'efectivo' | 'transferencia';
+  observacion: string | null;
+  resuelto_en: string | null;
+  creado_en: string;
+}
+
+export interface ConciliacionActualWeb {
+  control: EstadoControlDetalle;
+  conciliacion: {
+    id: string;
+    estado: 'abierta' | 'cerrada';
+    motivo: string;
+    tipo_cierre: 'telefono_recuperado' | 'telefono_irrecuperable' | null;
+    fundamento_cierre: string | null;
+    ultimo_saldo_confirmado_en: string | null;
+    iniciado_en: string;
+    cerrado_en: string | null;
+    reabierto_en: string | null;
+    resumen: {
+      total: number;
+      pendientes: number;
+      confirmados: number;
+      ausentes: number;
+      ambiguos: number;
+      contradictorios: number;
+    };
+    movimientos: ConciliacionMovimientoWeb[];
+  } | null;
+  abonos_confirmados: {
+    id: string;
+    venta_id: string;
+    cliente_id: string | null;
+    cliente_nombre: string;
+    monto_centavos: number;
+    fecha: string;
+    metodo_pago: string;
+    codigo_comprobante: string | null;
+    revisar: boolean;
+  }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ControlOperacionesService {
   private readonly http = inject(HttpClient);
@@ -35,6 +89,7 @@ export class ControlOperacionesService {
   private readonly baseUrl = '/api/v1/control';
 
   readonly estado = signal<EstadoControlDetalle | null>(null);
+  readonly conciliacion = signal<ConciliacionActualWeb | null>(null);
   readonly cargando = signal(false);
   readonly procesando = signal(false);
   readonly errorMensaje = signal<string | null>(null);
@@ -59,6 +114,12 @@ export class ControlOperacionesService {
     return e.estado === 'web_activo' && e.titular === 'web' && (e.es_esta_sesion_web || !e.sesion_web_id);
   });
 
+  readonly saldoPorVerificar = computed(() => Boolean(this.estado()?.requiere_conciliacion));
+
+  readonly puedeEnviarSaldoDefinitivo = computed(
+    () => this.puedeEscribirWeb() && !this.saldoPorVerificar(),
+  );
+
   readonly etiquetaEstado = computed(() => {
     const e = this.estado();
     if (!e) return 'Comprobando control...';
@@ -70,6 +131,9 @@ export class ControlOperacionesService {
       case 'devolucion_en_curso':
         return 'Transferencia pendiente';
       case 'web_activo':
+        if (e.requiere_conciliacion) {
+          return 'Saldo por verificar tras recuperación';
+        }
         return e.es_esta_sesion_web || !e.sesion_web_id
           ? 'Operando desde esta computadora'
           : 'Operando en otra sesión web';
@@ -234,16 +298,181 @@ export class ControlOperacionesService {
     this.procesando.set(true);
     this.errorMensaje.set(null);
     try {
+      const version = this.estado()?.version;
       const resp = await firstValueFrom(
         this.http.post<EstadoControlDetalle>(`${this.baseUrl}/recuperar-web`, {
           solicitud_id: crypto.randomUUID(),
           confirmacion_riesgo: true,
           accion,
+          ...(typeof version === 'number' ? { version_esperada: version } : {}),
         }),
       );
       this.estado.set(resp);
     } catch (err: unknown) {
       this.asignarError(err);
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  async recuperarControlEmergencia(entrada: {
+    contrasena?: string;
+    id_token_google?: string;
+    motivo?: string;
+  }): Promise<boolean> {
+    if (this.procesando()) return false;
+    this.procesando.set(true);
+    this.errorMensaje.set(null);
+    try {
+      const reauth = await firstValueFrom(
+        this.http.post<{ reautenticacion_token: string }>('/api/v1/web/auth/reautenticar', {
+          ...(entrada.contrasena ? { contrasena: entrada.contrasena } : {}),
+          ...(entrada.id_token_google ? { id_token_google: entrada.id_token_google } : {}),
+        }),
+      );
+      const version = this.estado()?.version;
+      const resp = await firstValueFrom(
+        this.http.post<EstadoControlDetalle>(`${this.baseUrl}/recuperar-web`, {
+          solicitud_id: crypto.randomUUID(),
+          confirmacion_riesgo: true,
+          accion: 'recuperar',
+          reautenticacion_token: reauth.reautenticacion_token,
+          ...(typeof version === 'number' ? { version_esperada: version } : {}),
+          ...(entrada.motivo?.trim() ? { motivo: entrada.motivo.trim() } : {}),
+        }),
+      );
+      this.estado.set(resp);
+      await this.cargarConciliacion();
+      this.toastService.exito(
+        'Control recuperado. El celular anterior quedó desautorizado y el saldo está pendiente de verificación.',
+        'Control operativo',
+      );
+      return true;
+    } catch (err: unknown) {
+      this.asignarError(err);
+      await this.cargarEstado(true);
+      return false;
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  async cargarConciliacion(): Promise<void> {
+    try {
+      const data = await firstValueFrom(
+        this.http.get<ConciliacionActualWeb>(`${this.baseUrl}/conciliacion`),
+      );
+      this.conciliacion.set(data);
+      this.estado.set(data.control);
+    } catch {
+      // No interrumpe si no hay conciliación.
+    }
+  }
+
+  async importarMovimientosConciliacion(
+    movimientos: {
+      tipo_registro: 'abono' | 'venta' | 'egreso';
+      venta_id?: string | null;
+      monto_centavos: number;
+      fecha_operacion: string;
+      metodo_pago: 'efectivo' | 'transferencia';
+      observacion?: string | null;
+    }[],
+  ): Promise<boolean> {
+    if (this.procesando()) return false;
+    this.procesando.set(true);
+    try {
+      const data = await firstValueFrom(
+        this.http.post<ConciliacionActualWeb>(`${this.baseUrl}/conciliacion/importar`, {
+          movimientos,
+        }),
+      );
+      this.conciliacion.set(data);
+      this.estado.set(data.control);
+      this.toastService.exito('Movimiento agregado a la conciliación.');
+      return true;
+    } catch (err: unknown) {
+      this.asignarError(err);
+      return false;
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  async resolverMovimientoConciliacion(
+    movimientoId: string,
+    payload: {
+      accion: 'vincular_existente' | 'registrar_nuevo' | 'mantener_separado' | 'descartar';
+      entidad_vinculada_id?: string;
+      venta_id?: string;
+      metodo_pago?: 'efectivo' | 'transferencia';
+      observacion?: string;
+    },
+  ): Promise<boolean> {
+    if (this.procesando()) return false;
+    this.procesando.set(true);
+    try {
+      const data = await firstValueFrom(
+        this.http.post<ConciliacionActualWeb>(
+          `${this.baseUrl}/conciliacion/movimientos/${movimientoId}/resolver`,
+          payload,
+        ),
+      );
+      this.conciliacion.set(data);
+      this.estado.set(data.control);
+      this.toastService.exito('Movimiento conciliado.');
+      return true;
+    } catch (err: unknown) {
+      this.asignarError(err);
+      return false;
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  async cerrarConciliacion(
+    tipo_cierre: 'telefono_recuperado' | 'telefono_irrecuperable',
+    fundamento: string,
+  ): Promise<boolean> {
+    if (this.procesando()) return false;
+    this.procesando.set(true);
+    try {
+      const version = this.estado()?.version;
+      const data = await firstValueFrom(
+        this.http.post<ConciliacionActualWeb>(`${this.baseUrl}/conciliacion/cerrar`, {
+          tipo_cierre,
+          fundamento,
+          ...(typeof version === 'number' ? { version_esperada: version } : {}),
+        }),
+      );
+      this.conciliacion.set(data);
+      this.estado.set(data.control);
+      this.toastService.exito('Conciliación cerrada. Los saldos quedaron verificados.');
+      return true;
+    } catch (err: unknown) {
+      this.asignarError(err);
+      return false;
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  async reabrirConciliacion(motivo: string): Promise<boolean> {
+    if (this.procesando()) return false;
+    this.procesando.set(true);
+    try {
+      const data = await firstValueFrom(
+        this.http.post<ConciliacionActualWeb>(`${this.baseUrl}/conciliacion/reabrir`, {
+          motivo,
+        }),
+      );
+      this.conciliacion.set(data);
+      this.estado.set(data.control);
+      this.toastService.exito('Conciliación reabierta.');
+      return true;
+    } catch (err: unknown) {
+      this.asignarError(err);
+      return false;
     } finally {
       this.procesando.set(false);
     }

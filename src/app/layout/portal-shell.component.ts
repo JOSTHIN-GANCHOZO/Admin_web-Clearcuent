@@ -1,4 +1,6 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../core/auth.service';
@@ -13,7 +15,15 @@ const INACTIVIDAD_MERCHANT_MS = 15 * 60 * 1000;
 @Component({
   selector: 'app-portal-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ConfirmacionModalComponent, TemaBotonComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    FormsModule,
+    DatePipe,
+    ConfirmacionModalComponent,
+    TemaBotonComponent,
+  ],
   templateUrl: './portal-shell.component.html',
   styleUrl: './portal-shell.component.css',
 })
@@ -26,6 +36,20 @@ export class PortalShellComponent implements OnInit, OnDestroy {
   readonly menuMovilAbierto = signal(false);
   readonly confirmarLogoutVisible = signal(false);
   readonly cerrandoSesion = signal(false);
+  readonly modalRecuperacionVisible = signal(false);
+  readonly modalConciliacionVisible = signal(false);
+
+  reauthContrasena = '';
+  motivoRecuperacion = 'Pérdida o robo del celular';
+  nuevoMontoDolares = '';
+  nuevoFecha = new Date().toISOString().slice(0, 10);
+  nuevoMetodoPago: 'efectivo' | 'transferencia' = 'efectivo';
+  nuevoVentaId = '';
+  nuevoObservacion = '';
+  tipoCierre: 'telefono_recuperado' | 'telefono_irrecuperable' = 'telefono_irrecuperable';
+  fundamentoCierre = '';
+  motivoReapertura = '';
+  readonly abonoSeleccionadoPorMov = signal<Record<string, string>>({});
 
   private temporizadorInactividad: ReturnType<typeof setTimeout> | null = null;
   private readonly manejarActividad = (): void => {
@@ -108,5 +132,110 @@ export class PortalShellComponent implements OnInit, OnDestroy {
       this.cerrandoSesion.set(false);
       this.confirmarLogoutVisible.set(false);
     }
+  }
+
+  abrirModalRecuperacion(): void {
+    this.reauthContrasena = '';
+    this.motivoRecuperacion = 'Pérdida o robo del celular';
+    this.modalRecuperacionVisible.set(true);
+  }
+
+  cerrarModalRecuperacion(): void {
+    if (this.controlService.procesando()) return;
+    this.modalRecuperacionVisible.set(false);
+  }
+
+  async confirmarRecuperacionEmergencia(): Promise<void> {
+    if (!this.reauthContrasena.trim()) {
+      this.toastService.error('Ingresa tu contraseña para confirmar tu identidad.');
+      return;
+    }
+    const ok = await this.controlService.recuperarControlEmergencia({
+      contrasena: this.reauthContrasena,
+      motivo: this.motivoRecuperacion,
+    });
+    if (ok) {
+      this.reauthContrasena = '';
+      this.modalRecuperacionVisible.set(false);
+      this.modalConciliacionVisible.set(true);
+    }
+  }
+
+  async abrirModalConciliacion(): Promise<void> {
+    await this.controlService.cargarConciliacion();
+    this.modalConciliacionVisible.set(true);
+  }
+
+  cerrarModalConciliacion(): void {
+    if (this.controlService.procesando()) return;
+    this.modalConciliacionVisible.set(false);
+  }
+
+  seleccionarAbonoParaMov(movId: string, abonoId: string): void {
+    this.abonoSeleccionadoPorMov.update((prev) => ({ ...prev, [movId]: abonoId }));
+  }
+
+  async agregarMovimientoConciliacion(): Promise<void> {
+    const montoNum = Number.parseFloat(this.nuevoMontoDolares.replace(',', '.'));
+    if (!Number.isFinite(montoNum) || montoNum <= 0) {
+      this.toastService.error('Ingresa un monto válido mayor a cero.');
+      return;
+    }
+    const montoCentavos = Math.round(montoNum * 100);
+    const ok = await this.controlService.importarMovimientosConciliacion([
+      {
+        tipo_registro: 'abono',
+        venta_id: this.nuevoVentaId.trim() || null,
+        monto_centavos: montoCentavos,
+        fecha_operacion: this.nuevoFecha,
+        metodo_pago: this.nuevoMetodoPago,
+        observacion: this.nuevoObservacion.trim() || null,
+      },
+    ]);
+    if (ok) {
+      this.nuevoMontoDolares = '';
+      this.nuevoObservacion = '';
+    }
+  }
+
+  async resolverMovimiento(
+    movId: string,
+    accion: 'vincular_existente' | 'registrar_nuevo' | 'mantener_separado' | 'descartar',
+    ventaIdFallback?: string | null,
+  ): Promise<void> {
+    const abonoId = this.abonoSeleccionadoPorMov()[movId];
+    await this.controlService.resolverMovimientoConciliacion(movId, {
+      accion,
+      ...(abonoId ? { entidad_vinculada_id: abonoId } : {}),
+      ...(ventaIdFallback ? { venta_id: ventaIdFallback } : {}),
+    });
+  }
+
+  async cerrarConciliacionDefinitiva(): Promise<void> {
+    if (this.fundamentoCierre.trim().length < 5) {
+      this.toastService.error('Describe brevemente el fundamento del cierre (mínimo 5 caracteres).');
+      return;
+    }
+    const ok = await this.controlService.cerrarConciliacion(
+      this.tipoCierre,
+      this.fundamentoCierre.trim(),
+    );
+    if (ok) {
+      this.fundamentoCierre = '';
+      this.modalConciliacionVisible.set(false);
+    }
+  }
+
+  async reabrirConciliacionActual(): Promise<void> {
+    if (this.motivoReapertura.trim().length < 5) {
+      this.toastService.error('Indica el motivo para reabrir la conciliación.');
+      return;
+    }
+    await this.controlService.reabrirConciliacion(this.motivoReapertura.trim());
+    this.motivoReapertura = '';
+  }
+
+  formatearDinero(centavos: number): string {
+    return `$${(centavos / 100).toFixed(2)}`;
   }
 }

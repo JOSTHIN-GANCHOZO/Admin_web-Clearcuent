@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { autenticadoGuard, inicioPorDefectoGuard, invitadoGuard, rolGuard } from './core/role.guard';
+import { AdminAuditoriaComponent } from './features/admin/admin-auditoria.component';
 import { AdminDashboardComponent } from './features/admin/admin-dashboard.component';
 import { AdminSolicitudesComponent } from './features/admin/admin-solicitudes.component';
 import { CatalogoComponent } from './features/catalogo/catalogo.component';
@@ -79,6 +80,11 @@ export const routes: Routes = [
       {
         path: 'admin/solicitudes',
         component: AdminSolicitudesComponent,
+        canActivate: [rolGuard('ADMIN')],
+      },
+      {
+        path: 'admin/auditoria',
+        component: AdminAuditoriaComponent,
         canActivate: [rolGuard('ADMIN')],
       },
       {

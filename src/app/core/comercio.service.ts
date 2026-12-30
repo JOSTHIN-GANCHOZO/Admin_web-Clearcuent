@@ -89,6 +89,17 @@ export class ComercioService {
     return resp.venta;
   }
 
+  async anularAbono(id: string, motivo: string): Promise<DetalleVentaComercioWeb> {
+    const resp = await firstValueFrom(
+      this.http.post<{ venta: DetalleVentaComercioWeb }>(
+        `${this.baseWeb}/abonos/${id}/anular`,
+        { motivo },
+        { headers: this.controlService.headersVersion() },
+      ),
+    );
+    return resp.venta;
+  }
+
   async listarEgresos(tipo?: 'gasto' | 'inversion'): Promise<EgresoComercioWeb[]> {
     let params = new HttpParams();
     if (tipo) params = params.set('tipo', tipo);
