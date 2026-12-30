@@ -3,6 +3,8 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { FormsModule } from '@angular/forms';
 
 import { ComercioService } from '../../core/comercio.service';
+import { ControlOperacionesService } from '../../core/control-operaciones.service';
+import { ToastService } from '../../core/toast.service';
 import { DetalleVentaComercioWeb, VentaComercioWeb } from '../../core/models';
 import { RefrescoVivoService } from '../../core/refresco-vivo.service';
 import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantalla.component';
@@ -16,6 +18,12 @@ import { CargaPantallaComponent } from '../../shared/carga-pantalla/carga-pantal
 })
 export class VentasWebComponent implements OnInit {
   private readonly comercioService = inject(ComercioService);
+  protected readonly controlService = inject(ControlOperacionesService);
+  private readonly toastService = inject(ToastService);
+
+  readonly abonoAAnularId = signal<string | null>(null);
+  readonly motivoAnulacionAbono = signal('');
+  readonly anulandoAbono = signal(false);
   private readonly refrescoVivo = inject(RefrescoVivoService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -103,6 +111,41 @@ export class VentasWebComponent implements OnInit {
 
   cerrarComprobante(): void {
     this.comprobanteAmpliado.set(null);
+  }
+
+  solicitarAnularAbono(abonoId: string): void {
+    this.abonoAAnularId.set(abonoId);
+    this.motivoAnulacionAbono.set('');
+  }
+
+  cancelarAnularAbono(): void {
+    if (this.anulandoAbono()) return;
+    this.abonoAAnularId.set(null);
+    this.motivoAnulacionAbono.set('');
+  }
+
+  async confirmarAnularAbono(): Promise<void> {
+    const abonoId = this.abonoAAnularId();
+    const motivo = this.motivoAnulacionAbono().trim();
+    if (!abonoId || motivo.length < 3) {
+      this.toastService.error('Ingresa un motivo válido de al menos 3 caracteres.');
+      return;
+    }
+    this.anulandoAbono.set(true);
+    try {
+      const ventaActualizada = await this.comercioService.anularAbono(abonoId, motivo);
+      this.detalle.set(ventaActualizada);
+      this.abonoAAnularId.set(null);
+      this.motivoAnulacionAbono.set('');
+      this.toastService.exito('Abono anulado y saldo recalculado.');
+      void this.cargar();
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        this.toastService.error(err.error?.error?.mensaje ?? 'No se pudo anular el abono.');
+      }
+    } finally {
+      this.anulandoAbono.set(false);
+    }
   }
 
   dinero(centavos: number): string {

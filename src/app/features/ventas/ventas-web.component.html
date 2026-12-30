@@ -211,6 +211,15 @@
           </section>
         }
 
+        @if (d.revisar || (d.excedenteTotal ?? 0) > 0) {
+          <div class="sobrepago-alert" role="alert">
+            <strong>Sobrepago detectado por revisar (RF-51)</strong>
+            <span>
+              Existen {{ dinero(d.excedenteTotal ?? 0) }} de excedente. No existe saldo a favor en v1; regulariza anulando el abono sobrante con motivo.
+            </span>
+          </div>
+        }
+
         @if (d.abonos.length > 0) {
           <section class="detail-section">
             <h3 class="section-title">Pagos y Abonos</h3>
@@ -224,6 +233,9 @@
                       @if (a.estado === 'anulado') {
                         · <span class="anulado-tag">ANULADO</span>
                       }
+                      @if (a.revisar || (a.excedente ?? 0) > 0) {
+                        · Recibido {{ dinero(a.montoRecibido ?? a.monto) }} · Aplicado {{ dinero(a.montoAplicado ?? a.monto) }} · Excedente {{ dinero(a.excedente ?? 0) }}
+                      }
                     </span>
                   </div>
                   <div class="abono-right">
@@ -236,9 +248,46 @@
                         Ver comprobante
                       </button>
                     }
+                    @if (controlService.puedeEscribirWeb() && a.tipo === 'abono' && a.estado === 'vigente' && d.estado !== 'anulada') {
+                      <button
+                        type="button"
+                        class="cc-btn cc-btn-ghost cc-btn-sm"
+                        (click)="solicitarAnularAbono(a.id)"
+                      >
+                        Anular
+                      </button>
+                    }
                     <strong class="cell-strong">{{ dinero(a.monto) }}</strong>
                   </div>
                 </li>
+                @if (abonoAAnularId() === a.id) {
+                  <li class="anular-abono-inline">
+                    <input
+                      type="text"
+                      class="cc-input"
+                      [value]="motivoAnulacionAbono()"
+                      (input)="motivoAnulacionAbono.set($any($event.target).value)"
+                      placeholder="Motivo obligatorio para anular este abono"
+                      maxlength="250"
+                    />
+                    <button
+                      type="button"
+                      class="cc-btn cc-btn-danger cc-btn-sm"
+                      [disabled]="anulandoAbono()"
+                      (click)="confirmarAnularAbono()"
+                    >
+                      Confirmar anulación
+                    </button>
+                    <button
+                      type="button"
+                      class="cc-btn cc-btn-ghost cc-btn-sm"
+                      [disabled]="anulandoAbono()"
+                      (click)="cancelarAnularAbono()"
+                    >
+                      Cancelar
+                    </button>
+                  </li>
+                }
               }
             </ul>
           </section>

@@ -178,6 +178,8 @@ export interface DetalleVentaComercioWeb {
   total: number;
   pagado: number;
   saldo: number;
+  revisar?: boolean;
+  excedenteTotal?: number;
   fecha: string;
   estado: string;
   numeroCuotas: number | null;
@@ -195,11 +197,16 @@ export interface DetalleVentaComercioWeb {
   abonos: {
     id: string;
     monto: number;
+    montoRecibido?: number;
+    montoAplicado?: number;
+    excedente?: number;
+    revisar?: boolean;
     fecha: string;
     metodoPago: string;
     referencia: string | null;
     tipo: string;
     estado: string;
+    motivoAnulacion?: string | null;
     codigoComprobante: string | null;
     comprobanteImagenUrl: string | null;
   }[];

@@ -181,6 +181,18 @@
           </svg>
           @if (!colapsado()) { <span>Solicitudes</span> }
         </a>
+        <a
+          routerLink="/admin/auditoria"
+          routerLinkActive="nav-link-active"
+          class="nav-link"
+          title="Auditoría"
+          (click)="cerrarMenuMovil()"
+        >
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke-linejoin="round" />
+          </svg>
+          @if (!colapsado()) { <span>Auditoría</span> }
+        </a>
       }
     </nav>
 
@@ -226,6 +238,135 @@
 
   <main class="main-content">
     <div class="content-inner">
+      @if (authService.rol() === 'MERCHANT') {
+        <section class="control-bar" aria-live="polite">
+          <div class="control-bar-row">
+            <div class="control-bar-info">
+              <span
+                class="control-dot"
+                [class.control-dot-web]="controlService.puedeEscribirWeb()"
+                [class.control-dot-pending]="
+                  controlService.estado()?.estado === 'solicitud_web_pendiente' ||
+                  controlService.estado()?.estado === 'cesion_en_curso' ||
+                  controlService.estado()?.estado === 'devolucion_en_curso'
+                "
+                [class.control-dot-warn]="controlService.estado()?.estado === 'recuperacion_pendiente'"
+              ></span>
+              <strong class="control-title">{{ controlService.etiquetaEstado() }}</strong>
+            </div>
+            <div class="control-bar-actions">
+              @if (controlService.estado()?.estado === 'movil_activo') {
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-primary cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="controlService.solicitarControlWeb()"
+                >
+                  Operar desde esta computadora
+                </button>
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-ghost cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="abrirModalRecuperacion()"
+                >
+                  ¿Perdiste tu celular?
+                </button>
+              } @else if (controlService.estado()?.estado === 'solicitud_web_pendiente') {
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-ghost cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="controlService.cancelarSolicitud()"
+                >
+                  Cancelar solicitud
+                </button>
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-ghost cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="abrirModalRecuperacion()"
+                >
+                  ¿Perdiste tu celular?
+                </button>
+              } @else if (controlService.puedeEscribirWeb()) {
+                @if (controlService.saldoPorVerificar()) {
+                  <button
+                    type="button"
+                    class="cc-btn cc-btn-primary cc-btn-sm"
+                    [disabled]="controlService.procesando()"
+                    (click)="abrirModalConciliacion()"
+                  >
+                    Revisar movimientos
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-ghost cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="controlService.devolverControl()"
+                >
+                  Devolver control
+                </button>
+              } @else if (controlService.estado()?.estado === 'recuperacion_pendiente') {
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-primary cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="abrirModalRecuperacion()"
+                >
+                  Recuperar y conciliar
+                </button>
+              } @else if (
+                controlService.estado()?.estado === 'cesion_en_curso' ||
+                controlService.estado()?.estado === 'devolucion_en_curso'
+              ) {
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-ghost cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="abrirModalRecuperacion()"
+                >
+                  ¿Perdiste tu celular?
+                </button>
+              }
+            </div>
+          </div>
+          <div
+            class="control-progress-track"
+            [class.control-progress-visible]="controlService.enTransito()"
+            [attr.aria-hidden]="!controlService.enTransito()"
+            role="progressbar"
+            aria-label="Sincronizando estado de control"
+          >
+            <div class="control-progress-fill"></div>
+          </div>
+        </section>
+
+        @if (controlService.saldoPorVerificar()) {
+          <section class="conciliacion-banner" role="status" aria-live="polite">
+            <div class="conciliacion-banner-text">
+              <strong>Saldo por verificar</strong>
+              <span>
+                El control se recuperó por emergencia y el envío de estados de cuenta por WhatsApp está bloqueado.
+                @if (controlService.estado()?.ultima_sync_completa_en) {
+                  Último saldo confirmado:
+                  {{ controlService.estado()?.ultima_sync_completa_en | date: 'dd/MM/yyyy HH:mm' }}.
+                } @else {
+                  No hay una sincronización completa previa confirmada.
+                }
+              </span>
+            </div>
+            <button
+              type="button"
+              class="cc-btn cc-btn-primary cc-btn-sm"
+              (click)="abrirModalConciliacion()"
+            >
+              Revisar movimientos
+            </button>
+          </section>
+        }
+      }
       <router-outlet />
     </div>
   </main>
@@ -241,3 +382,221 @@
   (confirmar)="confirmarCerrarSesion()"
   (cancelar)="cancelarCerrarSesion()"
 />
+
+@if (modalRecuperacionVisible()) {
+  <div class="cc-modal-backdrop" (click)="cerrarModalRecuperacion()">
+    <div class="cc-modal cc-modal-c01" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="cc-modal-header">
+        <h3>Recuperación de emergencia</h3>
+        <button type="button" class="cc-btn cc-btn-ghost cc-btn-sm" (click)="cerrarModalRecuperacion()">✕</button>
+      </div>
+      <div class="cc-modal-body">
+        <p class="c01-warning-copy">
+          ¿Perdiste tu celular o quedó dañado? Al continuar, el celular anterior perderá el permiso para registrar ventas, abonos y egresos. Los movimientos que no alcanzaron a sincronizarse antes de la pérdida no aparecerán hasta conciliarlos, y los saldos mostrarán el aviso 'Saldo por verificar'.
+        </p>
+        <div class="c01-field">
+          <label for="c01-motivo">Motivo</label>
+          <input
+            id="c01-motivo"
+            type="text"
+            class="cc-input"
+            [(ngModel)]="motivoRecuperacion"
+            maxlength="180"
+          />
+        </div>
+        <div class="c01-field">
+          <label for="c01-pass">Confirma tu contraseña actual</label>
+          <input
+            id="c01-pass"
+            type="password"
+            class="cc-input"
+            [(ngModel)]="reauthContrasena"
+            placeholder="Ingresa tu contraseña de ClearCuent"
+            autocomplete="current-password"
+          />
+        </div>
+      </div>
+      <div class="cc-modal-footer">
+        <button
+          type="button"
+          class="cc-btn cc-btn-ghost"
+          [disabled]="controlService.procesando()"
+          (click)="cerrarModalRecuperacion()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="cc-btn cc-btn-danger"
+          [disabled]="controlService.procesando()"
+          (click)="confirmarRecuperacionEmergencia()"
+        >
+          {{ controlService.procesando() ? 'Verificando...' : 'Desautorizar celular y tomar control' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (modalConciliacionVisible()) {
+  <div class="cc-modal-backdrop" (click)="cerrarModalConciliacion()">
+    <div class="cc-modal cc-modal-c01-wide" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="cc-modal-header">
+        <h3>Conciliación de movimientos</h3>
+        <button type="button" class="cc-btn cc-btn-ghost cc-btn-sm" (click)="cerrarModalConciliacion()">✕</button>
+      </div>
+      <div class="cc-modal-body">
+        @if (controlService.conciliacion()?.conciliacion; as conc) {
+          <div class="c01-resumen-pills">
+            <span class="c01-pill">Pendientes: {{ conc.resumen.pendientes }}</span>
+            <span class="c01-pill">Confirmados: {{ conc.resumen.confirmados }}</span>
+            <span class="c01-pill">Ausentes: {{ conc.resumen.ausentes }}</span>
+            <span class="c01-pill">Ambiguos: {{ conc.resumen.ambiguos }}</span>
+            <span class="c01-pill">Estado: {{ conc.estado }}</span>
+          </div>
+
+          <div class="c01-lista-movimientos">
+            @for (mov of conc.movimientos; track mov.id) {
+              <div class="c01-mov-card">
+                <div class="c01-mov-head">
+                  <strong>{{ formatearDinero(mov.monto_centavos) }} · {{ mov.fecha_operacion }}</strong>
+                  <span class="c01-badge">{{ mov.clasificacion }} · {{ mov.decision }}</span>
+                </div>
+                @if (mov.observacion) {
+                  <p class="c01-mov-note">{{ mov.observacion }}</p>
+                }
+                @if (mov.decision === 'pendiente') {
+                  <div class="c01-mov-actions">
+                    <select
+                      class="cc-input c01-select"
+                      [ngModel]="abonoSeleccionadoPorMov()[mov.id] ?? mov.entidad_vinculada_id ?? ''"
+                      (ngModelChange)="seleccionarAbonoParaMov(mov.id, $event)"
+                    >
+                      <option value="">Selecciona abono confirmado...</option>
+                      @for (ab of controlService.conciliacion()?.abonos_confirmados ?? []; track ab.id) {
+                        <option [value]="ab.id">
+                          {{ ab.cliente_nombre }} · {{ formatearDinero(ab.monto_centavos) }} · {{ ab.fecha }}
+                        </option>
+                      }
+                    </select>
+                    <button
+                      type="button"
+                      class="cc-btn cc-btn-ghost cc-btn-sm"
+                      [disabled]="controlService.procesando()"
+                      (click)="resolverMovimiento(mov.id, 'vincular_existente', mov.venta_id)"
+                    >
+                      Vincular existente
+                    </button>
+                    <button
+                      type="button"
+                      class="cc-btn cc-btn-primary cc-btn-sm"
+                      [disabled]="controlService.procesando() || !mov.venta_id"
+                      (click)="resolverMovimiento(mov.id, 'registrar_nuevo', mov.venta_id)"
+                    >
+                      Registrar cobro
+                    </button>
+                    <button
+                      type="button"
+                      class="cc-btn cc-btn-ghost cc-btn-sm"
+                      [disabled]="controlService.procesando()"
+                      (click)="resolverMovimiento(mov.id, 'descartar')"
+                    >
+                      Descartar
+                    </button>
+                  </div>
+                }
+              </div>
+            } @empty {
+              <p class="c01-empty">No hay movimientos registrados en esta conciliación todavía.</p>
+            }
+          </div>
+
+          @if (conc.estado === 'abierta') {
+            <div class="c01-section-box">
+              <h4>Agregar evidencia manual (abono faltante)</h4>
+              <div class="c01-grid-form">
+                <input
+                  type="text"
+                  class="cc-input"
+                  [(ngModel)]="nuevoMontoDolares"
+                  placeholder="Monto USD (ej. 20.00)"
+                />
+                <input type="date" class="cc-input" [(ngModel)]="nuevoFecha" />
+                <select class="cc-input" [(ngModel)]="nuevoMetodoPago">
+                  <option value="efectivo">Efectivo</option>
+                  <option value="transferencia">Transferencia</option>
+                </select>
+                <input
+                  type="text"
+                  class="cc-input"
+                  [(ngModel)]="nuevoVentaId"
+                  placeholder="ID de venta (UUID opcional)"
+                />
+              </div>
+              <div class="c01-inline-row">
+                <input
+                  type="text"
+                  class="cc-input"
+                  [(ngModel)]="nuevoObservacion"
+                  placeholder="Nota o referencia del cobro"
+                />
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-ghost cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="agregarMovimientoConciliacion()"
+                >
+                  Agregar movimiento
+                </button>
+              </div>
+            </div>
+
+            <div class="c01-section-box">
+              <h4>Cerrar conciliación</h4>
+              <div class="c01-grid-form">
+                <select class="cc-input" [(ngModel)]="tipoCierre">
+                  <option value="telefono_irrecuperable">Teléfono irrecuperable</option>
+                  <option value="telefono_recuperado">Teléfono recuperado y revisado</option>
+                </select>
+                <input
+                  type="text"
+                  class="cc-input"
+                  [(ngModel)]="fundamentoCierre"
+                  placeholder="Fundamento del cierre (ej. Revisado con cuaderno de caja)"
+                />
+              </div>
+              <button
+                type="button"
+                class="cc-btn cc-btn-primary cc-btn-sm"
+                [disabled]="controlService.procesando() || conc.resumen.pendientes > 0"
+                (click)="cerrarConciliacionDefinitiva()"
+              >
+                Cerrar conciliación y verificar saldo
+              </button>
+            </div>
+          } @else {
+            <div class="c01-section-box">
+              <p>Conciliación cerrada ({{ conc.tipo_cierre }}): {{ conc.fundamento_cierre }}</p>
+              <div class="c01-inline-row">
+                <input
+                  type="text"
+                  class="cc-input"
+                  [(ngModel)]="motivoReapertura"
+                  placeholder="Motivo para reabrir conciliación"
+                />
+                <button
+                  type="button"
+                  class="cc-btn cc-btn-ghost cc-btn-sm"
+                  [disabled]="controlService.procesando()"
+                  (click)="reabrirConciliacionActual()"
+                >
+                  Reabrir conciliación
+                </button>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}

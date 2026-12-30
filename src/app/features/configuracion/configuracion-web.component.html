@@ -181,7 +181,10 @@
 @if (modalCuentaAbierto()) {
   <div class="modal-backdrop">
     <div class="cc-card modal-card" role="dialog" aria-modal="true">
-      <h2>Nueva cuenta de cobro</h2>
+      <div class="cc-modal-head">
+        <h2>Nueva cuenta de cobro</h2>
+        <span class="cc-field-hint">Visible para tus clientes en comprobantes y recordatorios</span>
+      </div>
 
       @if (formCuentaError(); as errCta) {
         <div class="cc-alert-error" role="alert">{{ errCta }}</div>
@@ -189,7 +192,10 @@
 
       <form class="config-form" (ngSubmit)="guardarCuenta()" novalidate>
         <div class="field">
-          <label for="cta-banco">Banco o billetera</label>
+          <div class="cc-field-top">
+            <label for="cta-banco">Banco o billetera</label>
+            <span class="cc-field-hint">{{ banco().trim().length }}/120</span>
+          </div>
           <input
             id="cta-banco"
             name="ctaBanco"
@@ -199,7 +205,7 @@
             [class.cc-input-error]="errorBanco() !== null"
             placeholder="Ej. Banco Pichincha"
             [ngModel]="banco()"
-            (ngModelChange)="banco.set($event)"
+            (ngModelChange)="banco.set($event); bancoTocado.set(true)"
             (blur)="bancoTocado.set(true)"
             required
           />
@@ -208,7 +214,10 @@
           }
         </div>
         <div class="field">
-          <label for="cta-tipo">Tipo de cuenta</label>
+          <div class="cc-field-top">
+            <label for="cta-tipo">Tipo de cuenta</label>
+            <span class="cc-field-hint">{{ tipoCuenta().trim().length }}/50</span>
+          </div>
           <input
             id="cta-tipo"
             name="ctaTipo"
@@ -218,7 +227,7 @@
             [class.cc-input-error]="errorTipoCuenta() !== null"
             placeholder="Ej. Ahorros o Corriente"
             [ngModel]="tipoCuenta()"
-            (ngModelChange)="tipoCuenta.set($event)"
+            (ngModelChange)="tipoCuenta.set($event); tipoCuentaTocado.set(true)"
             (blur)="tipoCuentaTocado.set(true)"
             required
           />
@@ -227,7 +236,10 @@
           }
         </div>
         <div class="field">
-          <label for="cta-num">Número de cuenta</label>
+          <div class="cc-field-top">
+            <label for="cta-num">Número de cuenta</label>
+            <span class="cc-field-hint">{{ numeroCuenta().trim().length }}/80</span>
+          </div>
           <input
             id="cta-num"
             name="ctaNum"
@@ -238,7 +250,7 @@
             [class.cc-input-error]="errorNumeroCuenta() !== null"
             placeholder="Ej. 2201234567"
             [ngModel]="numeroCuenta()"
-            (ngModelChange)="numeroCuenta.set($event)"
+            (ngModelChange)="numeroCuenta.set($event); numeroCuentaTocado.set(true)"
             (blur)="numeroCuentaTocado.set(true)"
             required
           />
@@ -247,7 +259,10 @@
           }
         </div>
         <div class="field">
-          <label for="cta-titular">Titular</label>
+          <div class="cc-field-top">
+            <label for="cta-titular">Titular</label>
+            <span class="cc-field-hint">{{ titular().trim().length }}/160</span>
+          </div>
           <input
             id="cta-titular"
             name="ctaTitular"
@@ -257,7 +272,7 @@
             [class.cc-input-error]="errorTitular() !== null"
             placeholder="Ej. Juan Pérez"
             [ngModel]="titular()"
-            (ngModelChange)="titular.set($event)"
+            (ngModelChange)="titular.set($event); titularTocado.set(true)"
             (blur)="titularTocado.set(true)"
             required
           />

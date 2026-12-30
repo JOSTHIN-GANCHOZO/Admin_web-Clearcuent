@@ -20,7 +20,10 @@ type ModoLogin =
   | 'google_negocio'
   | 'reg_correo'
   | 'reg_codigo'
-  | 'reg_datos';
+  | 'reg_datos'
+  | 'admin_2fa_configurar'
+  | 'admin_2fa_verificar'
+  | 'admin_2fa_codigos';
 
 @Component({
   selector: 'app-login',
@@ -61,6 +64,13 @@ export class LoginComponent implements AfterViewInit {
   readonly googleDisponible = signal(false);
   readonly googleTokenPendiente = signal<string | null>(null);
   readonly googleNombrePendiente = signal('');
+  readonly desafio2faToken = signal('');
+  readonly qr2faDataUrl = signal('');
+  readonly secreto2faManual = signal('');
+  readonly codigo2fa = signal('');
+  readonly codigoRecuperacion2fa = signal('');
+  readonly usarCodigoRecuperacion2fa = signal(false);
+  readonly codigosRecuperacionGenerados = signal<string[]>([]);
   readonly negocioGoogle = signal('');
   readonly regNombre = signal('');
   readonly regNegocio = signal('');
@@ -218,6 +228,8 @@ export class LoginComponent implements AfterViewInit {
     }
   }
 
+
+
   async verificarCodigoRegistro(): Promise<void> {
     this.recuperacionTocada.set(true);
     this.error.set(null);
@@ -249,6 +261,8 @@ export class LoginComponent implements AfterViewInit {
       this.cargando.set(false);
     }
   }
+
+
 
   async completarRegistroWeb(): Promise<void> {
     this.regTocado.set(true);
@@ -298,6 +312,8 @@ export class LoginComponent implements AfterViewInit {
       this.cargando.set(false);
     }
   }
+
+
 
   onDigitoInput(indice: number, evento: Event, contenedor: HTMLElement): void {
     const input = evento.target as HTMLInputElement;
@@ -388,6 +404,8 @@ export class LoginComponent implements AfterViewInit {
     }
   }
 
+
+
   async confirmarCodigo(): Promise<void> {
     this.recuperacionTocada.set(true);
     this.error.set(null);
@@ -417,6 +435,8 @@ export class LoginComponent implements AfterViewInit {
     }
   }
 
+
+
   async restablecerContrasena(): Promise<void> {
     this.recuperacionTocada.set(true);
     this.error.set(null);
@@ -442,6 +462,8 @@ export class LoginComponent implements AfterViewInit {
     }
   }
 
+
+
   private asignarErrorHttp(err: unknown, respaldo: string): void {
     if (err instanceof HttpErrorResponse) {
       const msg = err.error?.error?.mensaje;
@@ -462,8 +484,23 @@ export class LoginComponent implements AfterViewInit {
 
     this.cargando.set(true);
     try {
-      const sesion = await this.authService.login(this.correo().trim(), this.contrasena());
-      await this.router.navigateByUrl(this.authService.rutaInicioPorRol(sesion.usuario.rol));
+      const res = await this.authService.login(this.correo().trim(), this.contrasena());
+      if ('requiere2fa' in res && res.requiere2fa) {
+        this.desafio2faToken.set(res.desafioToken);
+        this.codigo2fa.set('');
+        this.codigoRecuperacion2fa.set('');
+        this.usarCodigoRecuperacion2fa.set(false);
+        if (res.modo2fa === 'configurar') {
+          const prep = await this.authService.preparar2faAdmin(res.desafioToken);
+          this.qr2faDataUrl.set(prep.qrDataUrl);
+          this.secreto2faManual.set(prep.secretoManual);
+          this.modo.set('admin_2fa_configurar');
+        } else {
+          this.modo.set('admin_2fa_verificar');
+        }
+        return;
+      }
+      await this.router.navigateByUrl(this.authService.rutaInicioPorRol(res.usuario.rol));
     } catch (err) {
       if (err instanceof HttpErrorResponse) {
         const msg = err.error?.error?.mensaje;
@@ -475,6 +512,8 @@ export class LoginComponent implements AfterViewInit {
       this.cargando.set(false);
     }
   }
+
+
 
   ngAfterViewInit(): void {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="google-client-id"]');
@@ -573,10 +612,59 @@ export class LoginComponent implements AfterViewInit {
     }
   }
 
+
+
   async completarRegistroGoogle(): Promise<void> {
     const token = this.googleTokenPendiente();
     const negocio = this.negocioGoogle().trim();
     if (!token || negocio.length < 2) return;
     await this.manejarCredentialGoogle(token, negocio);
+  }
+
+  async confirmarConfiguracion2fa(): Promise<void> {
+    this.error.set(null);
+    const codigo = this.codigo2fa().trim();
+    if (!/^\d{6}$/.test(codigo)) {
+      this.error.set('Ingresa el código de 6 dígitos de tu aplicación autenticadora.');
+      return;
+    }
+    this.cargando.set(true);
+    try {
+      const res = await this.authService.confirmar2faAdmin(this.desafio2faToken(), codigo);
+      this.codigosRecuperacionGenerados.set(res.codigosRecuperacion);
+      this.modo.set('admin_2fa_codigos');
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        this.error.set(err.error?.error?.mensaje ?? 'Código TOTP inválido.');
+      } else {
+        this.error.set('No fue posible confirmar el segundo factor.');
+      }
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  async verificar2faLogin(): Promise<void> {
+    this.error.set(null);
+    this.cargando.set(true);
+    try {
+      const payload = this.usarCodigoRecuperacion2fa()
+        ? { codigoRecuperacion: this.codigoRecuperacion2fa().trim() }
+        : { codigoTotp: this.codigo2fa().trim() };
+      const sesion = await this.authService.verificar2faAdmin(this.desafio2faToken(), payload);
+      await this.router.navigateByUrl(this.authService.rutaInicioPorRol(sesion.usuario.rol));
+    } catch (err) {
+      if (err instanceof HttpErrorResponse) {
+        this.error.set(err.error?.error?.mensaje ?? 'Código de verificación inválido.');
+      } else {
+        this.error.set('No fue posible verificar el segundo factor.');
+      }
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  async continuarTrasCodigos2fa(): Promise<void> {
+    await this.router.navigateByUrl('/admin');
   }
 }

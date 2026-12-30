@@ -111,6 +111,8 @@
                         <button
                           type="button"
                           class="cc-btn cc-btn-secondary cc-btn-sm"
+                          [disabled]="!puedeEnviarEstadoCuenta()"
+                          [title]="puedeEnviarEstadoCuenta() ? 'Enviar estado de cuenta por WhatsApp' : motivoEstadoCuentaBloqueado()"
                           (click)="enviarEstadoCuentaWhatsApp(c)"
                         >
                           Estado WhatsApp
@@ -138,7 +140,10 @@
 @if (modalAbierto()) {
   <div class="modal-backdrop">
     <div class="cc-card modal-card" role="dialog" aria-modal="true">
-      <h2>{{ editando() ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
+      <div class="cc-modal-head">
+        <h2>{{ editando() ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
+        <span class="cc-field-hint">Los datos se sincronizarán con tu celular</span>
+      </div>
 
       @if (formError(); as err) {
         <div class="cc-alert-error" role="alert">{{ err }}</div>
@@ -146,7 +151,10 @@
 
       <form class="modal-form" (ngSubmit)="guardar()" novalidate>
         <div class="field">
-          <label for="cli-nombre">Nombre completo</label>
+          <div class="cc-field-top">
+            <label for="cli-nombre">Nombre completo</label>
+            <span class="cc-field-hint">{{ formNombre().trim().length }}/120</span>
+          </div>
           <input
             id="cli-nombre"
             name="cliNombre"
@@ -154,8 +162,9 @@
             maxlength="120"
             class="cc-input"
             [class.cc-input-error]="errorNombre() !== null"
+            placeholder="Ej. María López"
             [ngModel]="formNombre()"
-            (ngModelChange)="formNombre.set($event)"
+            (ngModelChange)="formNombre.set($event); nombreTocado.set(true)"
             (blur)="nombreTocado.set(true)"
             required
           />
@@ -165,67 +174,101 @@
         </div>
 
         <div class="field">
-          <label for="cli-telefono">Teléfono / WhatsApp</label>
-          <input
-            id="cli-telefono"
-            name="cliTelefono"
-            type="tel"
-            maxlength="32"
-            class="cc-input"
-            [class.cc-input-error]="errorTelefono() !== null"
-            [ngModel]="formTelefono()"
-            (ngModelChange)="formTelefono.set($event)"
-            (blur)="telefonoTocado.set(true)"
-            required
-          />
+          <div class="cc-field-top">
+            <label for="cli-telefono">Teléfono / WhatsApp</label>
+            <span class="cc-field-hint">
+              @if (telefonoNormalizado(); as e164) {
+                Se guardará como {{ e164 }}
+              } @else {
+                Prefijo +{{ paisSeleccionado().prefijo }}
+              }
+            </span>
+          </div>
+          <div class="phone-input-group">
+            <select
+              id="cli-pais"
+              name="cliPais"
+              class="cc-input phone-country-select"
+              aria-label="País y código telefónico"
+              [ngModel]="formPaisCodigo()"
+              (ngModelChange)="formPaisCodigo.set($event); telefonoTocado.set(true)"
+            >
+              @for (p of paisesPrefijo; track p.codigo) {
+                <option [value]="p.codigo">{{ p.codigo }} +{{ p.prefijo }} · {{ p.nombre }}</option>
+              }
+            </select>
+            <input
+              id="cli-telefono"
+              name="cliTelefono"
+              type="tel"
+              maxlength="20"
+              class="cc-input phone-number-input"
+              [class.cc-input-error]="errorTelefono() !== null"
+              [placeholder]="'Ej. ' + paisSeleccionado().ejemplo"
+              [ngModel]="formTelefono()"
+              (ngModelChange)="formTelefono.set($event); telefonoTocado.set(true)"
+              (blur)="telefonoTocado.set(true)"
+              required
+            />
+          </div>
           @if (errorTelefono(); as errT) {
             <span class="cc-field-error">{{ errT }}</span>
           }
         </div>
 
-        <div class="field">
-          <label for="cli-dir">Dirección (opcional)</label>
-          <input
-            id="cli-dir"
-            name="cliDir"
-            type="text"
-            maxlength="300"
-            class="cc-input"
-            [ngModel]="formDireccion()"
-            (ngModelChange)="formDireccion.set($event)"
-          />
+        <div class="modal-form-grid">
+          <div class="field">
+            <div class="cc-field-top">
+              <label for="cli-dir">Dirección (opcional)</label>
+              <span class="cc-field-hint">{{ formDireccion().trim().length }}/300</span>
+            </div>
+            <input
+              id="cli-dir"
+              name="cliDir"
+              type="text"
+              maxlength="300"
+              class="cc-input"
+              placeholder="Ej. Av. Amazonas 123"
+              [ngModel]="formDireccion()"
+              (ngModelChange)="formDireccion.set($event)"
+            />
+          </div>
+
+          <div class="field">
+            <label for="cli-limite">Límite de crédito (opcional, USD)</label>
+            <input
+              id="cli-limite"
+              name="cliLimite"
+              type="text"
+              inputmode="decimal"
+              class="cc-input"
+              [class.cc-input-error]="errorLimiteCredito() !== null"
+              placeholder="Sin límite (ej. 150.00)"
+              [ngModel]="formLimiteCredito()"
+              (ngModelChange)="formLimiteCredito.set($event); limiteTocado.set(true)"
+              (blur)="limiteTocado.set(true)"
+            />
+            @if (errorLimiteCredito(); as errLim) {
+              <span class="cc-field-error">{{ errLim }}</span>
+            }
+          </div>
         </div>
 
         <div class="field">
-          <label for="cli-notas">Notas (opcional)</label>
+          <div class="cc-field-top">
+            <label for="cli-notas">Notas (opcional)</label>
+            <span class="cc-field-hint">{{ formNotas().trim().length }}/1000</span>
+          </div>
           <textarea
             id="cli-notas"
             name="cliNotas"
             rows="2"
             maxlength="1000"
             class="cc-input"
+            placeholder="Ej. Prefiere cobro los viernes"
             [ngModel]="formNotas()"
             (ngModelChange)="formNotas.set($event)"
           ></textarea>
-        </div>
-
-        <div class="field">
-          <label for="cli-limite">Límite de crédito (opcional, USD)</label>
-          <input
-            id="cli-limite"
-            name="cliLimite"
-            type="text"
-            inputmode="decimal"
-            class="cc-input"
-            [class.cc-input-error]="errorLimiteCredito() !== null"
-            placeholder="Sin límite"
-            [ngModel]="formLimiteCredito()"
-            (ngModelChange)="formLimiteCredito.set($event)"
-            (blur)="limiteTocado.set(true)"
-          />
-          @if (errorLimiteCredito(); as errLim) {
-            <span class="cc-field-error">{{ errLim }}</span>
-          }
         </div>
 
         <label class="checkbox-row">
@@ -257,30 +300,71 @@
 }
 
 @if (fichaClienteId()) {
-  <div class="modal-backdrop">
-    <div class="cc-card modal-card modal-card-wide" role="dialog" aria-modal="true" aria-label="Ficha de cliente">
+  <div class="modal-backdrop" tabindex="-1" (click)="cerrarFicha()" (keydown.escape)="cerrarFicha()">
+    <div
+      class="cc-card modal-card modal-card-wide"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Ficha de cliente"
+      (click)="$event.stopPropagation()"
+      (keydown)="$event.stopPropagation()"
+    >
       <div class="ficha-head">
-        <div>
-          <h2>{{ fichaDetalle()?.cliente?.nombre ?? 'Ficha del cliente' }}</h2>
-          @if (fichaDetalle(); as det) {
-            <p class="cell-sub">
-              ID {{ det.cliente.id.slice(0, 8) }} · Datos consultados a las {{ formatearHoraConsulta(det.consultadoEn) }}
-            </p>
-          }
+        <div class="ficha-identity">
+          <div class="ficha-avatar" aria-hidden="true">
+            {{ inicialesCliente(fichaDetalle()?.cliente?.nombre ?? 'CL') }}
+          </div>
+          <div>
+            <div class="ficha-title-row">
+              <h2>{{ fichaDetalle()?.cliente?.nombre ?? 'Ficha del cliente' }}</h2>
+              @if (fichaDetalle(); as detHead) {
+                <span
+                  class="cc-badge"
+                  [class.cc-badge-success]="detHead.cliente.comportamientoPago === 'puntual'"
+                  [class.badge-warn]="detHead.cliente.comportamientoPago === 'con_atrasos'"
+                  [class.badge-danger]="detHead.cliente.comportamientoPago === 'moroso'"
+                  [class.cc-badge-muted]="!detHead.cliente.comportamientoPago || detHead.cliente.comportamientoPago === 'sin_creditos'"
+                >
+                  {{ etiquetaComportamiento(detHead.cliente) }}
+                </span>
+              }
+            </div>
+            @if (fichaDetalle(); as det) {
+              <p class="cell-sub">
+                ID {{ det.cliente.id.slice(0, 8) }} · Consultado {{ formatearHoraConsulta(det.consultadoEn) }}
+              </p>
+            }
+          </div>
         </div>
         <div class="actions-cell">
-          <button type="button" class="cc-btn cc-btn-secondary cc-btn-sm" [disabled]="cargandoFicha()" (click)="actualizarFicha()">
-            Actualizar
+          <button
+            type="button"
+            class="cc-btn cc-btn-secondary cc-btn-sm"
+            [disabled]="cargandoFicha()"
+            (click)="actualizarFicha()"
+          >
+            {{ cargandoFicha() ? 'Actualizando...' : 'Actualizar' }}
           </button>
-          <button type="button" class="cc-btn cc-btn-secondary cc-btn-sm" (click)="cerrarFicha()">
+          <button
+            type="button"
+            class="cc-btn cc-btn-secondary cc-btn-sm"
+            (click)="cerrarFicha()"
+          >
             Cerrar
           </button>
         </div>
       </div>
 
-      <p class="ficha-nota">
-        El saldo refleja lo recibido en el servidor. Para registrar una venta o abono, usa la aplicación móvil.
-      </p>
+      @if (!puedeEnviarEstadoCuenta()) {
+        <div class="ficha-alerta-control" role="status">
+          <strong>Saldos sujetos a sincronización del celular:</strong>
+          <span>{{ motivoEstadoCuentaBloqueado() }}</span>
+        </div>
+      } @else {
+        <p class="ficha-nota">
+          Saldos sincronizados al día con el servidor.
+        </p>
+      }
 
       @if (cargandoFicha() && !fichaDetalle()) {
         <div class="empty-state">Consultando expediente del cliente...</div>
@@ -288,18 +372,27 @@
         <div class="cc-alert-error" role="alert">{{ errF }}</div>
       } @else if (fichaDetalle(); as det) {
         <div class="ficha-tabs" role="tablist" aria-label="Secciones de la ficha">
-          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'resumen'" [class.cc-btn-secondary]="tabFicha() !== 'resumen'" [attr.aria-selected]="tabFicha() === 'resumen'" (click)="tabFicha.set('resumen')">Resumen</button>
-          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'contacto'" [class.cc-btn-secondary]="tabFicha() !== 'contacto'" [attr.aria-selected]="tabFicha() === 'contacto'" (click)="tabFicha.set('contacto')">Contacto</button>
-          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'recordatorios'" [class.cc-btn-secondary]="tabFicha() !== 'recordatorios'" [attr.aria-selected]="tabFicha() === 'recordatorios'" (click)="tabFicha.set('recordatorios')">Recordatorios</button>
-          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'creditos'" [class.cc-btn-secondary]="tabFicha() !== 'creditos'" [attr.aria-selected]="tabFicha() === 'creditos'" (click)="tabFicha.set('creditos')">Créditos ({{ det.creditos.length }})</button>
-          <button type="button" role="tab" class="cc-btn cc-btn-sm" [class.cc-btn-primary]="tabFicha() === 'historial'" [class.cc-btn-secondary]="tabFicha() !== 'historial'" [attr.aria-selected]="tabFicha() === 'historial'" (click)="tabFicha.set('historial')">Historial ({{ det.historial.length }})</button>
+          <button type="button" role="tab" class="ficha-tab" [class.ficha-tab-active]="tabFicha() === 'resumen'" [attr.aria-selected]="tabFicha() === 'resumen'" (click)="tabFicha.set('resumen')">Resumen</button>
+          <button type="button" role="tab" class="ficha-tab" [class.ficha-tab-active]="tabFicha() === 'contacto'" [attr.aria-selected]="tabFicha() === 'contacto'" (click)="tabFicha.set('contacto')">Contacto</button>
+          <button type="button" role="tab" class="ficha-tab" [class.ficha-tab-active]="tabFicha() === 'recordatorios'" [attr.aria-selected]="tabFicha() === 'recordatorios'" (click)="tabFicha.set('recordatorios')">Recordatorios</button>
+          <button type="button" role="tab" class="ficha-tab" [class.ficha-tab-active]="tabFicha() === 'creditos'" [attr.aria-selected]="tabFicha() === 'creditos'" (click)="tabFicha.set('creditos')">Créditos ({{ det.creditos.length }})</button>
+          <button type="button" role="tab" class="ficha-tab" [class.ficha-tab-active]="tabFicha() === 'historial'" [attr.aria-selected]="tabFicha() === 'historial'" (click)="tabFicha.set('historial')">Historial ({{ det.historial.length }})</button>
         </div>
 
         @if (tabFicha() === 'resumen') {
           <div class="ficha-grid">
-            <div class="ficha-stat"><span>Saldo pendiente</span><strong>{{ dinero(det.resumen.saldoPendiente) }}</strong></div>
-            <div class="ficha-stat"><span>Monto vencido</span><strong>{{ dinero(det.resumen.montoVencido) }}</strong></div>
-            <div class="ficha-stat"><span>Créditos activos</span><strong>{{ det.resumen.creditosActivos }}</strong></div>
+            <div class="ficha-stat" [class.ficha-stat-accent]="det.resumen.saldoPendiente > 0">
+              <span>Saldo pendiente</span>
+              <strong>{{ dinero(det.resumen.saldoPendiente) }}</strong>
+            </div>
+            <div class="ficha-stat" [class.ficha-stat-danger]="det.resumen.montoVencido > 0">
+              <span>Monto vencido</span>
+              <strong>{{ dinero(det.resumen.montoVencido) }}</strong>
+            </div>
+            <div class="ficha-stat">
+              <span>Créditos activos</span>
+              <strong>{{ det.resumen.creditosActivos }}</strong>
+            </div>
             <div class="ficha-stat">
               <span>Límite / Disponible</span>
               <strong>
@@ -309,29 +402,86 @@
                   Sin límite
                 }
               </strong>
+              @if (det.resumen.limiteCredito !== null && det.resumen.limiteCredito > 0) {
+                <div class="ficha-progress" aria-hidden="true">
+                  <div
+                    class="ficha-progress-bar"
+                    [style.width.%]="porcentajeLimiteUsado(det.resumen)"
+                  ></div>
+                </div>
+              }
             </div>
           </div>
+
           @if (det.resumen.proximaCuota; as prox) {
-            <p class="cell-sub">Próxima cuota: #{{ prox.numero }} · vence {{ prox.fechaVencimiento }} · {{ dinero(prox.saldo) }}</p>
+            <div class="ficha-proxima-cuota">
+              <div>
+                <span class="cell-sub">Próxima cuota por vencer</span>
+                <div class="cell-strong">Cuota #{{ prox.numero }} · vence {{ prox.fechaVencimiento }}</div>
+              </div>
+              <strong class="ficha-cuota-monto">{{ dinero(prox.saldo) }}</strong>
+            </div>
+          }
+
+          @if (det.resumen.saldoPendiente > 0) {
+            <div class="ficha-footer-actions">
+              <button
+                type="button"
+                class="cc-btn cc-btn-primary cc-btn-sm"
+                [disabled]="!puedeEnviarEstadoCuenta()"
+                [title]="puedeEnviarEstadoCuenta() ? 'Enviar estado de cuenta por WhatsApp' : motivoEstadoCuentaBloqueado()"
+                (click)="enviarEstadoCuentaDesdeFicha(det)"
+              >
+                Enviar estado de cuenta por WhatsApp
+              </button>
+              @if (!puedeEnviarEstadoCuenta()) {
+                <span class="cell-sub">Disponible al sincronizar el celular y tomar el control web.</span>
+              }
+            </div>
           }
         }
 
         @if (tabFicha() === 'contacto') {
-          <div class="ficha-list">
-            <div><span class="cell-sub">Nombre</span><div class="cell-strong">{{ det.cliente.nombre }}</div></div>
-            <div><span class="cell-sub">Teléfono</span><div class="cell-strong">{{ det.cliente.telefono }}</div></div>
-            <div><span class="cell-sub">Dirección</span><div>{{ det.cliente.direccion || 'No registrada' }}</div></div>
-            <div><span class="cell-sub">Notas</span><div>{{ det.cliente.notas || 'Sin notas' }}</div></div>
+          <div class="ficha-contact-grid">
+            <div class="ficha-contact-card">
+              <span class="cell-sub">Nombre completo</span>
+              <div class="cell-strong">{{ det.cliente.nombre }}</div>
+            </div>
+            <div class="ficha-contact-card">
+              <span class="cell-sub">Teléfono</span>
+              <div class="cell-strong">{{ det.cliente.telefono }}</div>
+            </div>
+            <div class="ficha-contact-card ficha-contact-wide">
+              <span class="cell-sub">Dirección</span>
+              <div>{{ det.cliente.direccion || 'No registrada' }}</div>
+            </div>
+            <div class="ficha-contact-card ficha-contact-wide">
+              <span class="cell-sub">Notas</span>
+              <div>{{ det.cliente.notas || 'Sin notas' }}</div>
+            </div>
           </div>
         }
 
         @if (tabFicha() === 'recordatorios') {
-          <div class="ficha-list">
-            <div>
-              <span class="cell-sub">Estado de avisos</span>
-              <div class="cell-strong">{{ det.cliente.recordatoriosActivos ? 'Activos para este cliente' : 'Pausados para este cliente' }}</div>
+          <div class="ficha-item">
+            <div class="ficha-item-top">
+              <div>
+                <span class="cell-sub">Estado de avisos para este cliente</span>
+                <div class="cell-strong">
+                  {{ det.cliente.recordatoriosActivos ? 'Avisos habilitados' : 'Avisos pausados' }}
+                </div>
+              </div>
+              <span
+                class="cc-badge"
+                [class.cc-badge-success]="det.cliente.recordatoriosActivos"
+                [class.cc-badge-muted]="!det.cliente.recordatoriosActivos"
+              >
+                {{ det.cliente.recordatoriosActivos ? 'Activos' : 'Pausados' }}
+              </span>
             </div>
-            <p class="cell-sub">La configuración general de días y horario se consulta en Configuración. Los envíos manuales se realizan desde la app móvil.</p>
+            <p class="cell-sub ficha-rec-note">
+              La configuración general de días y horario se consulta en Configuración. Los envíos manuales se realizan desde la app móvil o WhatsApp Web cuando esta computadora tiene el control.
+            </p>
           </div>
         }
 
@@ -344,15 +494,26 @@
                 <div class="ficha-item">
                   <div class="ficha-item-top">
                     <strong>{{ cred.fecha }} · {{ cred.codigoComprobante || cred.ventaId.slice(0, 8) }}</strong>
-                    <span class="cc-badge">{{ cred.estado }}</span>
+                    <span
+                      class="cc-badge"
+                      [class.cc-badge-success]="cred.estado === 'pagada'"
+                      [class.badge-danger]="cred.estado === 'vencida'"
+                      [class.badge-warn]="cred.estado === 'abonada' || cred.estado === 'pendiente'"
+                      [class.cc-badge-muted]="cred.estado === 'anulada'"
+                    >
+                      {{ cred.estado }}
+                    </span>
                   </div>
-                  <div class="cell-sub">
-                    Total {{ dinero(cred.total) }} · Inicial {{ dinero(cred.pagoInicial) }} · Pagado {{ dinero(cred.pagado) }} · Saldo {{ dinero(cred.saldo) }}
+                  <div class="ficha-metrics-row">
+                    <span>Total: <strong>{{ dinero(cred.total) }}</strong></span>
+                    <span>Inicial: <strong>{{ dinero(cred.pagoInicial) }}</strong></span>
+                    <span>Pagado: <strong>{{ dinero(cred.pagado) }}</strong></span>
+                    <span>Saldo: <strong>{{ dinero(cred.saldo) }}</strong></span>
                   </div>
                   @if (cred.revisar) {
-                    <div class="cell-sub">Requiere revisión por cobro concurrente.</div>
+                    <div class="ficha-revisar-tag">Requiere revisión por cobro concurrente.</div>
                   }
-                  <a routerLink="/ventas" class="cell-sub">Ver en Ventas</a>
+                  <a routerLink="/ventas" class="ficha-ver-ventas">Ver en Ventas</a>
                 </div>
               }
             </div>

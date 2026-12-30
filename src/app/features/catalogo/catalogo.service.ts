@@ -2,6 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { ControlOperacionesService } from '../../core/control-operaciones.service';
+
 import {
   ProductoCatalogo,
   ProductoCrearPayload,
@@ -12,6 +14,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class CatalogoService {
   private readonly http = inject(HttpClient);
+  private readonly controlService = inject(ControlOperacionesService);
   private readonly baseUrl = '/api/v1/productos';
 
   async listar(filtros?: {
@@ -32,14 +35,18 @@ export class CatalogoService {
 
   async crear(payload: ProductoCrearPayload): Promise<ProductoCatalogo> {
     const resp = await firstValueFrom(
-      this.http.post<{ producto: ProductoCatalogo }>(this.baseUrl, payload),
+      this.http.post<{ producto: ProductoCatalogo }>(this.baseUrl, payload, {
+        headers: this.controlService.headersVersion(),
+      }),
     );
     return resp.producto;
   }
 
   async editar(id: string, payload: ProductoEditarPayload): Promise<ProductoCatalogo> {
     const resp = await firstValueFrom(
-      this.http.patch<{ producto: ProductoCatalogo }>(`${this.baseUrl}/${id}`, payload),
+      this.http.patch<{ producto: ProductoCatalogo }>(`${this.baseUrl}/${id}`, payload, {
+        headers: this.controlService.headersVersion(),
+      }),
     );
     return resp.producto;
   }
@@ -50,7 +57,11 @@ export class CatalogoService {
 
   async importar(productos: ProductoCrearPayload[]): Promise<ResultadoImportacionProductos> {
     return firstValueFrom(
-      this.http.post<ResultadoImportacionProductos>(`${this.baseUrl}/importar`, { productos }),
+      this.http.post<ResultadoImportacionProductos>(
+        `${this.baseUrl}/importar`,
+        { productos },
+        { headers: this.controlService.headersVersion() },
+      ),
     );
   }
 

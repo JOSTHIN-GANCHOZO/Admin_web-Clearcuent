@@ -76,23 +76,88 @@ export class AuthService {
     return this.verificacionEnCurso;
   }
 
-  async login(correo: string, contrasena: string): Promise<SesionWeb> {
+  async login(
+    correo: string,
+    contrasena: string,
+  ): Promise<
+    | ({ requiere2fa?: false } & SesionWeb)
+    | { requiere2fa: true; modo2fa: 'configurar' | 'verificar'; desafioToken: string; expiraEn: string }
+  > {
     const csrfResp = await firstValueFrom(
       this.http.get<{ tokenCsrf: string }>('/api/v1/web/auth/csrf', { withCredentials: true }),
     );
     this.csrfEnMemoria = csrfResp.tokenCsrf;
 
-    const sesion = await firstValueFrom(
-      this.http.post<SesionWeb>(
+    const resp = await firstValueFrom(
+      this.http.post<
+        | SesionWeb
+        | { requiere2fa: true; modo2fa: 'configurar' | 'verificar'; desafioToken: string; expiraEn: string }
+      >(
         '/api/v1/web/auth/login',
         { correo, contrasena },
         { withCredentials: true },
       ),
     );
+    if ('requiere2fa' in resp && resp.requiere2fa) {
+      return resp;
+    }
+    const sesion = resp as SesionWeb;
     this.csrfEnMemoria = sesion.tokenCsrf;
     this.sesionSignal.set(sesion);
     this.sesionVerificadaSignal.set(true);
     return sesion;
+  }
+
+  async preparar2faAdmin(desafioToken: string): Promise<{
+    otpauthUri: string;
+    qrDataUrl: string;
+    secretoManual: string;
+  }> {
+    return firstValueFrom(
+      this.http.post<{ otpauthUri: string; qrDataUrl: string; secretoManual: string }>(
+        '/api/v1/web/auth/admin/2fa/preparar',
+        { desafioToken },
+        { withCredentials: true },
+      ),
+    );
+  }
+
+  async confirmar2faAdmin(
+    desafioToken: string,
+    codigoTotp: string,
+  ): Promise<SesionWeb & { codigosRecuperacion: string[] }> {
+    const resp = await firstValueFrom(
+      this.http.post<SesionWeb & { codigosRecuperacion: string[] }>(
+        '/api/v1/web/auth/admin/2fa/confirmar',
+        { desafioToken, codigoTotp },
+        { withCredentials: true },
+      ),
+    );
+    this.csrfEnMemoria = resp.tokenCsrf;
+    this.sesionSignal.set({
+      usuario: resp.usuario,
+      tokenCsrf: resp.tokenCsrf,
+      expiraEn: resp.expiraEn,
+    });
+    this.sesionVerificadaSignal.set(true);
+    return resp;
+  }
+
+  async verificar2faAdmin(
+    desafioToken: string,
+    entrada: { codigoTotp?: string; codigoRecuperacion?: string },
+  ): Promise<SesionWeb> {
+    const resp = await firstValueFrom(
+      this.http.post<SesionWeb>(
+        '/api/v1/web/auth/admin/2fa/verificar',
+        { desafioToken, ...entrada },
+        { withCredentials: true },
+      ),
+    );
+    this.csrfEnMemoria = resp.tokenCsrf;
+    this.sesionSignal.set(resp);
+    this.sesionVerificadaSignal.set(true);
+    return resp;
   }
 
   async loginGoogle(

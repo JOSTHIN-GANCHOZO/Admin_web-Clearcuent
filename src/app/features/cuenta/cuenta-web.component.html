@@ -227,9 +227,18 @@
       (click)="$event.stopPropagation()"
       (keydown)="$event.stopPropagation()"
     >
-      <h2>
-        {{ pasoClave() === 'formulario' ? 'Cambiar contraseña' : 'Verificar código' }}
-      </h2>
+      <div class="cc-modal-head">
+        <h2>
+          {{ pasoClave() === 'formulario' ? 'Cambiar contraseña' : 'Verificar código' }}
+        </h2>
+        <p class="cc-field-hint">
+          {{
+            pasoClave() === 'formulario'
+              ? 'Actualiza tu clave de acceso con verificación en dos pasos.'
+              : 'Confirma el código de 6 dígitos enviado a tu correo.'
+          }}
+        </p>
+      </div>
 
       @if (pasoClave() === 'formulario') {
         <form class="form-stack" autocomplete="off" (ngSubmit)="solicitarCambiarClave()" novalidate>
@@ -244,8 +253,9 @@
                 class="cc-input"
                 [class.cc-input-error]="errorClaveActual() !== null"
                 autocomplete="current-password"
+                placeholder="Ingresa tu contraseña actual"
                 [ngModel]="contrasenaActual()"
-                (ngModelChange)="onCambioClaveActual($event)"
+                (ngModelChange)="onCambioClaveActual($event); claveTocada.set(true)"
                 (blur)="claveTocada.set(true)"
               />
               <button
@@ -272,8 +282,9 @@
                 class="cc-input"
                 [class.cc-input-error]="errorClaveNueva() !== null"
                 autocomplete="new-password"
+                placeholder="Mín. 10 caracteres, mayúscula, número y símbolo"
                 [ngModel]="contrasenaNueva()"
-                (ngModelChange)="contrasenaNueva.set($event)"
+                (ngModelChange)="contrasenaNueva.set($event); claveTocada.set(true)"
                 (blur)="claveTocada.set(true)"
               />
               <button
@@ -307,8 +318,9 @@
               class="cc-input"
               [class.cc-input-error]="errorConfirmacion() !== null"
               autocomplete="new-password"
+              placeholder="Repite la nueva contraseña"
               [ngModel]="confirmacion()"
-              (ngModelChange)="confirmacion.set($event)"
+              (ngModelChange)="confirmacion.set($event); claveTocada.set(true)"
               (blur)="claveTocada.set(true)"
             />
             @if (errorConfirmacion(); as err) {

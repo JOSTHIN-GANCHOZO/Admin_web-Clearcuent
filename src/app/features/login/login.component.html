@@ -662,6 +662,103 @@
                 Volver al inicio de sesión
               </button>
             </form>
+          } @else if (modo() === 'admin_2fa_configurar') {
+            <form class="login-form" autocomplete="off" (ngSubmit)="confirmarConfiguracion2fa()" novalidate>
+              <p class="cc-field-hint">
+                Escanea este código QR en tu app autenticadora (Google Authenticator / Authy) y confirma con el primer código de 6 dígitos.
+              </p>
+              @if (qr2faDataUrl()) {
+                <div style="display:flex;justify-content:center;padding:0.5rem 0;">
+                  <img [src]="qr2faDataUrl()" alt="Código QR 2FA" style="width:180px;height:180px;border-radius:12px;background:#fff;padding:6px;" />
+                </div>
+              }
+              <p class="cc-field-hint" style="word-break:break-all;text-align:center;">
+                Clave manual: <strong>{{ secreto2faManual() }}</strong>
+              </p>
+              <div class="field">
+                <label for="totp-setup">Código de 6 dígitos</label>
+                <input
+                  id="totp-setup"
+                  name="codigo2fa"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  class="cc-input"
+                  placeholder="000000"
+                  [ngModel]="codigo2fa()"
+                  (ngModelChange)="codigo2fa.set($event)"
+                  required
+                />
+              </div>
+              <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+                Confirmar y activar 2FA
+              </button>
+              <button type="button" class="link-btn link-center" (click)="volverALogin()">
+                Cancelar y volver
+              </button>
+            </form>
+          } @else if (modo() === 'admin_2fa_verificar') {
+            <form class="login-form" autocomplete="off" (ngSubmit)="verificar2faLogin()" novalidate>
+              @if (!usarCodigoRecuperacion2fa()) {
+                <div class="field">
+                  <label for="totp-verify">Código de autenticación (6 dígitos)</label>
+                  <input
+                    id="totp-verify"
+                    name="codigo2fa"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    class="cc-input"
+                    placeholder="000000"
+                    [ngModel]="codigo2fa()"
+                    (ngModelChange)="codigo2fa.set($event)"
+                    required
+                  />
+                </div>
+              } @else {
+                <div class="field">
+                  <label for="totp-rec">Código de recuperación (un solo uso)</label>
+                  <input
+                    id="totp-rec"
+                    name="codigoRecuperacion2fa"
+                    type="text"
+                    maxlength="32"
+                    class="cc-input"
+                    placeholder="XXXX-XXXX-XXXX"
+                    [ngModel]="codigoRecuperacion2fa()"
+                    (ngModelChange)="codigoRecuperacion2fa.set($event)"
+                    required
+                  />
+                </div>
+              }
+              <button type="submit" class="cc-btn cc-btn-primary submit-btn">
+                Verificar y acceder
+              </button>
+              <button
+                type="button"
+                class="link-btn link-center"
+                (click)="usarCodigoRecuperacion2fa.set(!usarCodigoRecuperacion2fa())"
+              >
+                {{ usarCodigoRecuperacion2fa() ? 'Usar código de aplicación (TOTP)' : 'Usar código de recuperación de un solo uso' }}
+              </button>
+              <button type="button" class="link-btn link-center" (click)="volverALogin()">
+                Volver al inicio de sesión
+              </button>
+            </form>
+          } @else if (modo() === 'admin_2fa_codigos') {
+            <div class="login-form">
+              <p class="cc-field-hint">
+                Guarda estos códigos de recuperación de un solo uso en un lugar seguro. No volverán a mostrarse.
+              </p>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.45rem;padding:0.75rem;border-radius:12px;background:rgba(16,185,129,0.08);">
+                @for (cod of codigosRecuperacionGenerados(); track cod) {
+                  <code style="font-size:0.84rem;text-align:center;">{{ cod }}</code>
+                }
+              </div>
+              <button type="button" class="cc-btn cc-btn-primary submit-btn" (click)="continuarTrasCodigos2fa()">
+                Continuar al panel ADMIN
+              </button>
+            </div>
           } @else {
             <form class="login-form" autocomplete="off" (ngSubmit)="restablecerContrasena()" novalidate>
               <div class="field">

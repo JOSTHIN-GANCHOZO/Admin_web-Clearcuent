@@ -3,6 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../core/auth.service';
+import { ControlOperacionesService } from '../../core/control-operaciones.service';
 import { ProductoCatalogo, ProductoCrearPayload } from '../../core/models';
 import { RefrescoVivoService } from '../../core/refresco-vivo.service';
 import { ToastService } from '../../core/toast.service';
@@ -25,6 +26,7 @@ const MIMES_PERMITIDOS = new Set<string>(['image/jpeg', 'image/png', 'image/webp
 })
 export class CatalogoComponent implements OnInit {
   private readonly catalogoService = inject(CatalogoService);
+  private readonly controlService = inject(ControlOperacionesService);
   private readonly toastService = inject(ToastService);
   private readonly refrescoVivo = inject(RefrescoVivoService);
   private readonly destroyRef = inject(DestroyRef);
@@ -518,6 +520,9 @@ export class CatalogoComponent implements OnInit {
       this.modalProductoAbierto.set(false);
     } catch (err) {
       this.formError.set(this.extraerMensajeError(err, 'No se pudo guardar el producto.'));
+      if (err instanceof HttpErrorResponse && err.status === 409) {
+        void this.controlService.cargarEstado();
+      }
     } finally {
       this.guardandoProducto.set(false);
     }
@@ -769,6 +774,9 @@ export class CatalogoComponent implements OnInit {
       await this.cargarProductos();
     } catch (err) {
       this.formError.set(this.extraerMensajeError(err, 'No se pudo importar el catálogo.'));
+      if (err instanceof HttpErrorResponse && err.status === 409) {
+        void this.controlService.cargarEstado();
+      }
     } finally {
       this.importando.set(false);
     }
