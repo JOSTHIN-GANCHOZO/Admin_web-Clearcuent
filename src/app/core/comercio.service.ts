@@ -15,6 +15,13 @@ import {
   VentaComercioWeb,
 } from './models';
 
+export interface PaginacionListaWeb {
+  pagina: number;
+  limite: number;
+  totalRegistros: number;
+  totalPaginas: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ComercioService {
   private readonly http = inject(HttpClient);
@@ -32,6 +39,23 @@ export class ComercioService {
       this.http.get<{ clientes: ClienteComercioWeb[] }>(`${this.baseWeb}/clientes`, { params }),
     );
     return resp.clientes;
+  }
+
+  async listarClientesPaginado(filtros?: {
+    busqueda?: string;
+    pagina?: number;
+    limite?: number;
+  }): Promise<{ clientes: ClienteComercioWeb[]; paginacion: PaginacionListaWeb }> {
+    let params = new HttpParams()
+      .set('pagina', String(filtros?.pagina ?? 1))
+      .set('limite', String(filtros?.limite ?? 50));
+    if (filtros?.busqueda?.trim()) params = params.set('busqueda', filtros.busqueda.trim());
+    return firstValueFrom(
+      this.http.get<{ clientes: ClienteComercioWeb[]; paginacion: PaginacionListaWeb }>(
+        `${this.baseWeb}/clientes`,
+        { params },
+      ),
+    );
   }
 
   async obtenerDetalleCliente(id: string): Promise<DetalleClienteComercioWeb> {
@@ -82,6 +106,25 @@ export class ComercioService {
     return resp.ventas;
   }
 
+  async listarVentasPaginado(filtros?: {
+    estado?: string;
+    modalidad?: string;
+    pagina?: number;
+    limite?: number;
+  }): Promise<{ ventas: VentaComercioWeb[]; paginacion: PaginacionListaWeb }> {
+    let params = new HttpParams()
+      .set('pagina', String(filtros?.pagina ?? 1))
+      .set('limite', String(filtros?.limite ?? 50));
+    if (filtros?.estado && filtros.estado !== 'todas') params = params.set('estado', filtros.estado);
+    if (filtros?.modalidad) params = params.set('modalidad', filtros.modalidad);
+    return firstValueFrom(
+      this.http.get<{ ventas: VentaComercioWeb[]; paginacion: PaginacionListaWeb }>(
+        `${this.baseWeb}/ventas`,
+        { params },
+      ),
+    );
+  }
+
   async obtenerDetalleVenta(id: string): Promise<DetalleVentaComercioWeb> {
     const resp = await firstValueFrom(
       this.http.get<{ venta: DetalleVentaComercioWeb }>(`${this.baseWeb}/ventas/${id}`),
@@ -107,6 +150,23 @@ export class ComercioService {
       this.http.get<{ egresos: EgresoComercioWeb[] }>(`${this.baseWeb}/egresos`, { params }),
     );
     return resp.egresos;
+  }
+
+  async listarEgresosPaginado(filtros?: {
+    tipo?: 'gasto' | 'inversion';
+    pagina?: number;
+    limite?: number;
+  }): Promise<{ egresos: EgresoComercioWeb[]; paginacion: PaginacionListaWeb }> {
+    let params = new HttpParams()
+      .set('pagina', String(filtros?.pagina ?? 1))
+      .set('limite', String(filtros?.limite ?? 50));
+    if (filtros?.tipo) params = params.set('tipo', filtros.tipo);
+    return firstValueFrom(
+      this.http.get<{ egresos: EgresoComercioWeb[]; paginacion: PaginacionListaWeb }>(
+        `${this.baseWeb}/egresos`,
+        { params },
+      ),
+    );
   }
 
   async crearEgreso(payload: {

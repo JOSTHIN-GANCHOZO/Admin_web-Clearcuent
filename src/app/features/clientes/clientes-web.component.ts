@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
-import { ComercioService } from '../../core/comercio.service';
+import { ComercioService, type PaginacionListaWeb } from '../../core/comercio.service';
 import { ControlOperacionesService } from '../../core/control-operaciones.service';
 import { ClienteComercioWeb, DetalleClienteComercioWeb } from '../../core/models';
 import { RefrescoVivoService } from '../../core/refresco-vivo.service';
@@ -80,6 +80,13 @@ export class ClientesWebComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly clientes = signal<ClienteComercioWeb[]>([]);
+  readonly paginacion = signal<PaginacionListaWeb>({
+    pagina: 1,
+    limite: 50,
+    totalRegistros: 0,
+    totalPaginas: 0,
+  });
+  readonly paginaActual = signal(1);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly busqueda = signal('');
@@ -191,8 +198,18 @@ export class ClientesWebComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.refrescoVivo.registrar(this.destroyRef, async () => {
       if (this.modalAbierto()) return;
-      this.clientes.set(await this.comercioService.listarClientes());
+      const resp = await this.comercioService.listarClientesPaginado({
+        pagina: this.paginaActual(),
+        limite: 50,
+      });
+      this.clientes.set(resp.clientes);
+      this.paginacion.set(resp.paginacion);
     });
+    await this.cargar();
+  }
+
+  async irAPagina(pagina: number): Promise<void> {
+    this.paginaActual.set(Math.max(1, pagina));
     await this.cargar();
   }
 
@@ -200,7 +217,12 @@ export class ClientesWebComponent implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      this.clientes.set(await this.comercioService.listarClientes());
+      const resp = await this.comercioService.listarClientesPaginado({
+        pagina: this.paginaActual(),
+        limite: 50,
+      });
+      this.clientes.set(resp.clientes);
+      this.paginacion.set(resp.paginacion);
     } catch (err) {
       this.error.set(this.extraerMensaje(err, 'No se pudo cargar la lista de clientes.'));
     } finally {
