@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { ControlOperacionesService } from '../../core/control-operaciones.service';
+import type { PaginacionListaWeb } from '../../core/comercio.service';
 
 import {
   ProductoCatalogo,
@@ -31,6 +32,28 @@ export class CatalogoService {
       this.http.get<{ productos: ProductoCatalogo[] }>(this.baseUrl, { params }),
     );
     return resp.productos;
+  }
+
+  async listarPaginado(filtros?: {
+    busqueda?: string;
+    estado?: 'activos' | 'inactivos' | 'todos';
+    categoria?: string;
+    pagina?: number;
+    limite?: number;
+  }): Promise<{ productos: ProductoCatalogo[]; paginacion: PaginacionListaWeb }> {
+    let params = new HttpParams()
+      .set('pagina', String(filtros?.pagina ?? 1))
+      .set('limite', String(filtros?.limite ?? 50));
+    if (filtros?.busqueda) params = params.set('busqueda', filtros.busqueda);
+    if (filtros?.estado) params = params.set('estado', filtros.estado);
+    if (filtros?.categoria) params = params.set('categoria', filtros.categoria);
+
+    return firstValueFrom(
+      this.http.get<{ productos: ProductoCatalogo[]; paginacion: PaginacionListaWeb }>(
+        this.baseUrl,
+        { params },
+      ),
+    );
   }
 
   async crear(payload: ProductoCrearPayload): Promise<ProductoCatalogo> {

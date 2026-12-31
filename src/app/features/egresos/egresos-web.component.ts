@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { ComercioService } from '../../core/comercio.service';
+import { ComercioService, type PaginacionListaWeb } from '../../core/comercio.service';
 import { ControlOperacionesService } from '../../core/control-operaciones.service';
 import { EgresoComercioWeb } from '../../core/models';
 import { RefrescoVivoService } from '../../core/refresco-vivo.service';
@@ -27,6 +27,13 @@ export class EgresosWebComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly egresos = signal<EgresoComercioWeb[]>([]);
+  readonly paginacion = signal<PaginacionListaWeb>({
+    pagina: 1,
+    limite: 50,
+    totalRegistros: 0,
+    totalPaginas: 0,
+  });
+  readonly paginaActual = signal(1);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly filtroTipo = signal<'todos' | 'gasto' | 'inversion'>('todos');
@@ -101,8 +108,18 @@ export class EgresosWebComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.refrescoVivo.registrar(this.destroyRef, async () => {
       if (this.modalNuevoAbierto() || this.egresoAAnular() !== null) return;
-      this.egresos.set(await this.comercioService.listarEgresos());
+      const resp = await this.comercioService.listarEgresosPaginado({
+        pagina: this.paginaActual(),
+        limite: 50,
+      });
+      this.egresos.set(resp.egresos);
+      this.paginacion.set(resp.paginacion);
     });
+    await this.cargar();
+  }
+
+  async irAPagina(pagina: number): Promise<void> {
+    this.paginaActual.set(Math.max(1, pagina));
     await this.cargar();
   }
 
@@ -110,7 +127,12 @@ export class EgresosWebComponent implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      this.egresos.set(await this.comercioService.listarEgresos());
+      const resp = await this.comercioService.listarEgresosPaginado({
+        pagina: this.paginaActual(),
+        limite: 50,
+      });
+      this.egresos.set(resp.egresos);
+      this.paginacion.set(resp.paginacion);
     } catch (err) {
       this.error.set(this.extraerMensaje(err, 'No se pudieron cargar los egresos.'));
     } finally {

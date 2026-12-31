@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { ComercioService } from '../../core/comercio.service';
+import { ComercioService, type PaginacionListaWeb } from '../../core/comercio.service';
 import { ControlOperacionesService } from '../../core/control-operaciones.service';
 import { ToastService } from '../../core/toast.service';
 import { DetalleVentaComercioWeb, VentaComercioWeb } from '../../core/models';
@@ -28,6 +28,13 @@ export class VentasWebComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ventas = signal<VentaComercioWeb[]>([]);
+  readonly paginacion = signal<PaginacionListaWeb>({
+    pagina: 1,
+    limite: 50,
+    totalRegistros: 0,
+    totalPaginas: 0,
+  });
+  readonly paginaActual = signal(1);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly busqueda = signal('');
@@ -61,8 +68,18 @@ export class VentasWebComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.refrescoVivo.registrar(this.destroyRef, async () => {
-      this.ventas.set(await this.comercioService.listarVentas());
+      const resp = await this.comercioService.listarVentasPaginado({
+        pagina: this.paginaActual(),
+        limite: 50,
+      });
+      this.ventas.set(resp.ventas);
+      this.paginacion.set(resp.paginacion);
     });
+    await this.cargar();
+  }
+
+  async irAPagina(pagina: number): Promise<void> {
+    this.paginaActual.set(Math.max(1, pagina));
     await this.cargar();
   }
 
@@ -70,7 +87,12 @@ export class VentasWebComponent implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      this.ventas.set(await this.comercioService.listarVentas());
+      const resp = await this.comercioService.listarVentasPaginado({
+        pagina: this.paginaActual(),
+        limite: 50,
+      });
+      this.ventas.set(resp.ventas);
+      this.paginacion.set(resp.paginacion);
     } catch (err) {
       if (err instanceof HttpErrorResponse) {
         this.error.set(err.error?.error?.mensaje ?? 'No se pudieron cargar las ventas.');

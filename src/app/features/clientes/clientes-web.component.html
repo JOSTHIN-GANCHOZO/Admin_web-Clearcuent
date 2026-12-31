@@ -132,6 +132,15 @@
             </tbody>
           </table>
         </div>
+        <div class="pagination" style="margin-top: 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+          <span class="subtitle">
+            Página {{ paginacion().pagina }} de {{ paginacion().totalPaginas || 1 }} · {{ paginacion().totalRegistros }} cliente(s)
+          </span>
+          <div style="display: flex; gap: 0.5rem;">
+            <button type="button" class="cc-btn cc-btn-secondary cc-btn-sm" [disabled]="paginaActual() <= 1 || cargando()" (click)="irAPagina(paginaActual() - 1)">Anterior</button>
+            <button type="button" class="cc-btn cc-btn-secondary cc-btn-sm" [disabled]="paginaActual() >= (paginacion().totalPaginas || 1) || cargando()" (click)="irAPagina(paginaActual() + 1)">Siguiente</button>
+          </div>
+        </div>
       }
     </div>
   </section>

@@ -3,6 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../core/auth.service';
+import type { PaginacionListaWeb } from '../../core/comercio.service';
 import { ControlOperacionesService } from '../../core/control-operaciones.service';
 import { ProductoCatalogo, ProductoCrearPayload } from '../../core/models';
 import { RefrescoVivoService } from '../../core/refresco-vivo.service';
@@ -33,6 +34,13 @@ export class CatalogoComponent implements OnInit {
   protected readonly authService = inject(AuthService);
 
   readonly productos = signal<ProductoCatalogo[]>([]);
+  readonly paginacion = signal<PaginacionListaWeb>({
+    pagina: 1,
+    limite: 50,
+    totalRegistros: 0,
+    totalPaginas: 0,
+  });
+  readonly paginaActual = signal(1);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
 
@@ -271,8 +279,18 @@ export class CatalogoComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.refrescoVivo.registrar(this.destroyRef, async () => {
       if (this.modalProductoAbierto()) return;
-      this.productos.set(await this.catalogoService.listar());
+      const resp = await this.catalogoService.listarPaginado({
+        pagina: this.paginaActual(),
+        limite: 50,
+      });
+      this.productos.set(resp.productos);
+      this.paginacion.set(resp.paginacion);
     });
+    await this.cargarProductos();
+  }
+
+  async irAPagina(pagina: number): Promise<void> {
+    this.paginaActual.set(Math.max(1, pagina));
     await this.cargarProductos();
   }
 
@@ -280,8 +298,12 @@ export class CatalogoComponent implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     try {
-      const lista = await this.catalogoService.listar();
-      this.productos.set(lista);
+      const resp = await this.catalogoService.listarPaginado({
+        pagina: this.paginaActual(),
+        limite: 50,
+      });
+      this.productos.set(resp.productos);
+      this.paginacion.set(resp.paginacion);
     } catch (err) {
       this.error.set(this.extraerMensajeError(err, 'No se pudo cargar el catálogo.'));
     } finally {
